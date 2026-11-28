@@ -169,6 +169,10 @@ export const SkillImportPreview = z.object({
 export type SkillImportPreview = z.infer<typeof SkillImportPreview>;
 
 // ---- Conventions ----
+/** Review decision on a candidate. `accepted` mirrors `status === 'accepted'`. */
+export const ConventionStatus = z.enum(['pending', 'accepted', 'rejected']);
+export type ConventionStatus = z.infer<typeof ConventionStatus>;
+
 export const ConventionCandidate = z.object({
   id: z.string(),
   rule: z.string(),
@@ -176,8 +180,40 @@ export const ConventionCandidate = z.object({
   evidence_snippet: z.string(),
   confidence: z.number().min(0).max(1),
   accepted: z.boolean(),
+  status: ConventionStatus.default('pending'),
+  /** 1-based line range of the snippet in `evidence_path`, located by code. */
+  evidence_start_line: z.number().int().positive().nullish(),
+  evidence_end_line: z.number().int().positive().nullish(),
 });
 export type ConventionCandidate = z.infer<typeof ConventionCandidate>;
+
+/** Result of one extraction run (`POST /repos/:id/conventions/extract`). */
+export const ConventionExtractResult = z.object({
+  candidates: z.array(ConventionCandidate),
+  stats: z.object({
+    /** Files (ranked samples + configs) sent to the model. */
+    sampled_files: z.number().int(),
+    /** Candidates the model proposed. */
+    proposed: z.number().int(),
+    /** Candidates whose evidence was found in the real file. */
+    grounded: z.number().int(),
+    /** Dropped by code: missing file / snippet not found. */
+    dropped_ungrounded: z.number().int(),
+    /** Dropped by code: same rule already proposed or already decided. */
+    dropped_duplicate: z.number().int(),
+    model: z.string(),
+  }),
+});
+export type ConventionExtractResult = z.infer<typeof ConventionExtractResult>;
+
+/** Editable draft of a skill assembled from accepted conventions. */
+export const ConventionSkillDraft = z.object({
+  name: z.string(),
+  description: z.string(),
+  body: z.string(),
+  convention_ids: z.array(z.string()),
+});
+export type ConventionSkillDraft = z.infer<typeof ConventionSkillDraft>;
 
 // ---- Agents ----
 // 'openrouter' routes through the OpenAI-compatible API (OpenAIProvider with a
