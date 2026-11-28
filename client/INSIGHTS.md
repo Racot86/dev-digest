@@ -31,14 +31,21 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - **2026-06-14** — The PR-list table is driven by two parallel constants that MUST stay length-aligned: `COLUMN_KEYS` (header keys + order) and `GRID` (CSS grid-template tracks). Adding a column = add to both AND render a matching cell in `PRRow.tsx`, else header/cells misalign silently. Evidence: `client/src/app/repos/[repoId]/pulls/constants.ts`.
 - **2026-06-14** — i18n has only the `en` locale (`client/messages/en/`); new UI strings need a key under the right namespace file (e.g. `prReview.json`, `runs.json`) read via `useTranslations("<ns>")`. A missing key renders the raw key, not an error.
 
+- **2026-11-28** — A repo-scoped sidebar entry needs only one line in `NAV` with a `:repoId` href; the shell fills the id from the active repo and `activeKeyFor` already maps any path containing `/conventions` to the `conventions` key. Evidence: `client/src/vendor/ui/nav.ts:33`, `client/src/components/app-shell/helpers.ts:31`.
+
 ## Tool & Library Notes
 
 - **2026-11-28** — In RTL tests the vendored `Toggle` is reachable as `getByRole("switch")` (it has no accessible name), and component tests render inside `NextIntlClientProvider` fed with the real `messages/en/*.json`, so assertions use the shipped strings. Evidence: `client/src/vendor/ui/primitives/Toggle.tsx:15`, `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingsPanel/FindingsPanel.test.tsx:40`.
+
+- **2026-11-28** — The vendored `Textarea` forwards no extra props and `FormField`'s `<label>` has no `htmlFor`, so a textarea inside a `FormField` has no accessible name: RTL cannot `getByLabelText` it (tests fall back to `getByDisplayValue`). `TextInput` does forward `aria-label`. Evidence: `client/src/vendor/ui/kit/Textarea.tsx:4`, `client/src/vendor/ui/kit/FormField.tsx:19`.
+- **2026-11-28** — `vitest run "src/app/repos/[repoId]/…"` finds no tests: the brackets are treated as a glob character class. Filter by file name instead (`vitest run ConventionsView`).
 
 ## Recurring Errors & Fixes
 
 - **2026-11-28** — Importing a runtime VALUE from `@devdigest/shared` in client code (e.g. the `Severity` Zod enum for `Severity.options`) passes `pnpm test` and `pnpm typecheck` but breaks the Next/webpack build with "Module not found: Can't resolve './contracts/findings.js'": the vendored barrel re-exports with `.js` extensions, which only vitest/tsc resolve. Every existing client import of it is `import type` (erased at build). Fix: import types only and keep runtime literals local, typed with `satisfies` + an exhaustiveness check. Evidence: `client/src/vendor/shared/index.ts:17`, `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingsPanel/constants.ts:10`.
 - **2026-11-28** — React logs "Updating a style property during rerender (borderColor) when a conflicting property is set (borderLeftColor)" (shown as a Next dev-overlay issue) when a style object mixes the `borderColor` shorthand with a side longhand and one of them changes between renders. `FindingCard` did this on every focus change; fixed by using per-side longhands only. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingCard/styles.ts:10`.
+
+- **2026-11-28** — A mutation answer that fills form fields (`onSuccess: setBody(...)`) overwrites whatever the user typed while the request was in flight. In `CreateSkillModal` the fields are not rendered / are disabled while the draft request is pending. Evidence: `client/src/app/repos/[repoId]/conventions/_components/CreateSkillModal/CreateSkillModal.tsx:39`.
 
 ## Session Notes
 
@@ -52,6 +59,10 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 ### 2026-06-18
 - Built Skills UI (L02): `lib/hooks/skills.ts`, `/skills` page + SkillsListView + SkillCard + ImportDrawer, `/skills/[id]` + SkillEditor with Config/Preview/Versions/Stats tabs, AgentEditor SkillsTab (HTML5 DnD reorder, checkbox link/unlink), nav SKILLS LAB section, i18n keys.
 - Skills tab added to AgentEditor — both `constants.ts` (TABS) and `page.tsx` (VALID_TABS) updated.
+
+### 2026-11-28 — Conventions page (L02 homework)
+- Added `/repos/:repoId/conventions`: run / re-scan, candidate cards (rule, GitHub evidence link, confidence, accept / reject / edit), create-skill modal over accepted candidates only.
+- The skill draft is built on the server; the modal only edits it. Narrowing the selection is what makes several skills from one scan possible.
 
 ## Open Questions
 

@@ -6,9 +6,14 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 
 ## What Works
 
+- **2026-11-28** — Grounding LLM evidence by code instead of trusting it: compare the snippet to the real file line by line with whitespace squashed (`locateSnippet`). It rejects invented text, tolerates re-indentation, and returns the true line range for free, so the model is never asked for line numbers. On `Racot86/dev-digest` with `deepseek/deepseek-v4-flash`: 12 files in, 17 candidates out, 17 grounded, one call, ~66 s. Evidence: `server/src/modules/conventions/helpers.ts:130`.
+
 ## What Doesn't Work
 
 - **2026-11-28** — Do not trigger `POST /pulls/:id/review` for a PR whose detail was never loaded: the diff loader falls back from `git diff` to the persisted `pr_files` patches, and those are only written by `GET /pulls/:id`. With neither available the diff is empty and the run does NOT fail — the model "approves" an empty diff with score 100 (observed: 2991 tokens in, 0 findings, "The diff is empty"). The UI never hits this because you open the PR first; scripts and tests must call `GET /pulls/:id` before running a review. Evidence: `server/src/modules/reviews/diff-loader.ts:29`, `server/src/modules/reviews/run-executor.ts:105`.
+
+- **2026-11-28** — Looking for repo config files (`tsconfig.json`, eslint, `package.json`) only at the repo root finds nothing in a multi-package repo like this one — they live in `server/`, `client/`. Derive the folders from the top-level segment of the sampled paths. Evidence: `server/src/modules/conventions/helpers.ts:47`.
+- **2026-11-28** — The `conventions.accepted` boolean cannot express "rejected": after a Re-scan a turned-down rule is indistinguishable from an undecided one and comes back. A `status` column (`pending | accepted | rejected`, migration 0012) carries the decision; `accepted` is kept in step for older readers. Evidence: `server/src/db/schema/knowledge.ts:45`.
 
 ## Codebase Patterns
 
@@ -25,6 +30,9 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - **2026-11-28** — Keys in `server/.env` are read only at process start: after editing the file, `GET /settings/secrets-status` keeps reporting `false` until the API is restarted. Keys saved through Settings → API Keys go to `~/.devdigest/secrets.json`, take effect immediately and override env. Evidence: `server/src/adapters/secrets/local.ts:38`, `server/src/platform/config.ts:101`.
 
 - **2026-06-14** — New DB columns: edit `db/schema/*.ts`, then `npm run db:generate` (drizzle-kit) auto-generates `00NN_*.sql` (e.g. `0010_solid_baron_zemo.sql` = `ALTER TABLE … ADD COLUMN`). Never hand-write migration SQL; apply with `npm run db:migrate`.
+
+- **2026-11-28** — The `conventions` feature model defaults to `openai` / `gpt-5.4`. With only an OpenRouter key configured, extraction fails until a model is picked in Settings → Feature Models (or `PUT /settings` with `feature_models.conventions`). Evidence: `server/src/vendor/shared/contracts/platform.ts:74`.
+- **2026-11-28** — Text that comes back from the model or out of a cloned repo and is then pasted into another prompt needs code-side bounds: a sampled file containing `</file>` closes its own block, and a snippet containing ``` closes its fence inside a skill body. Neutralise the delimiter and fence with more backticks than the snippet holds. Evidence: `server/src/modules/conventions/helpers.ts:100`.
 
 ## Recurring Errors & Fixes
 
@@ -44,6 +52,14 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - Re-introduced per-run cost (USD) end-to-end (lesson reversing the earlier removal in `d45ab0d`/`58c6ac7`): `cost_usd` column on `agent_runs` (migration 0010), captured in `run-executor` (was discarding `outcome.costUsd`), surfaced in `RunSummary`/`RunStats`/`PrMeta`.
 - Decision: PR-list COST = sum of the latest review batch via a 120s window heuristic (no batch id in schema). Cost persisted (accurate `outcome.costUsd`), not recomputed; historical runs → null → "—".
 
+### 2026-11-28 — Conventions Extractor + API Contract Reviewer (L02 homework)
+- Merged `upstream/lesson-2-lab/skills` (Skills in the product) into the fork; added module `modules/conventions` (sample by code → one structured call → ground by code → accept/reject/edit → skill `type=convention`, `source=extracted`).
+- Experiment on demo PR #5 (6 planted breaking changes), `deepseek-v4-flash`: General Reviewer without skills → 2 findings (one lumped CRITICAL); with the four API skills → 7 findings, each change separately (+1680 input tokens). API Contract Reviewer without skills already found 6/6; with skills it added the semver finding and deprecation-style fixes, but its DELETE-route finding was dropped by grounding.
+- pr-self-review found no criticals; fixed prompt/fence breakout, unbounded model text, 500 on model failure.
+
 ## Open Questions
 
 - **2026-06-14** — PR-list "latest review batch" uses a 120s `ranAt` window as a proxy for a review session. If a real review-session / batch id is ever added to the schema, swap the window for exact grouping in `pulls/routes.ts`.
+
+- **2026-11-28** — Two concurrent `POST /repos/:id/conventions/extract` runs for one repo can leave duplicate pending rows (the decided set is read outside the transaction). A per-repo advisory lock would close it; not done.
+- **2026-11-28** — `modules/conventions/service.ts` imports `settings/feature-models` and `skills/helpers` directly (cross-module edges). Should feature-model resolution and the skill DTO mapper be exposed through the container?
