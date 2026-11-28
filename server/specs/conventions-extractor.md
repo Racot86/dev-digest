@@ -39,7 +39,8 @@ logic in `helpers.ts`, tunables in `constants.ts`. Registered in `modules/index.
 
 ### Extraction pipeline (one run)
 1. **Sample by code.** `repoIntel.getConventionSamples(repoId, 12)` + the config files
-   that exist (`CONFIG_FILES`: eslint / tsconfig / prettier / editorconfig / package.json).
+   that exist (`CONFIG_FILES`: eslint / tsconfig / prettier / editorconfig / package.json),
+   looked up at the repo root and in the package folders of the sampled files.
    Files are read through the `GitClient` port (containment-checked in the adapter).
    No model is involved in choosing files: ranking is deterministic, free and cannot
    be steered by text inside the repository.

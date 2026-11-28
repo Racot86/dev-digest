@@ -2,7 +2,9 @@ import { z } from 'zod';
 import type { ChatMessage, ConventionCandidate, ConventionSkillDraft } from '@devdigest/shared';
 import type { ConventionRow } from '../../db/rows.js';
 import {
+  CONFIG_FILES,
   DEFAULT_SKILL_NAME,
+  MAX_CONFIG_ROOTS,
   MAX_CANDIDATES,
   MAX_FILE_CHARS,
   MAX_FILE_LINES,
@@ -31,6 +33,25 @@ export const ConventionExtraction = z.object({
 });
 export type ConventionExtraction = z.infer<typeof ConventionExtraction>;
 export type ProposedConvention = ConventionExtraction['conventions'][number];
+
+// ---- sampling --------------------------------------------------------------
+
+/**
+ * Where to look for config files: the repo root plus the top-level folders the
+ * ranked sources live in (a multi-package repo keeps `tsconfig.json` etc. in
+ * `server/`, `client/`, not at the root). Deterministic — derived from paths.
+ */
+export function configCandidates(rankedPaths: string[]): string[] {
+  const roots = [''];
+  for (const p of rankedPaths) {
+    const i = p.indexOf('/');
+    if (i <= 0) continue;
+    const top = p.slice(0, i + 1);
+    if (top !== 'src/' && !roots.includes(top)) roots.push(top);
+    if (roots.length > MAX_CONFIG_ROOTS) break;
+  }
+  return roots.flatMap((root) => CONFIG_FILES.map((f) => root + f));
+}
 
 // ---- prompt ----------------------------------------------------------------
 

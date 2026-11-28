@@ -9,11 +9,12 @@ import { NotFoundError, ValidationError } from '../../platform/errors.js';
 import { resolveFeatureModel } from '../settings/feature-models.js';
 import { toSkillDto } from '../skills/helpers.js';
 import { ConventionsRepository, type ConventionStatusValue } from './repository.js';
-import { CONFIG_FILES, EXTRACTION_SCHEMA_NAME, SAMPLE_COUNT } from './constants.js';
+import { EXTRACTION_SCHEMA_NAME, SAMPLE_COUNT } from './constants.js';
 import {
   ConventionExtraction,
   buildExtractionMessages,
   buildSkillDraft,
+  configCandidates,
   groundCandidates,
   ruleKey,
   toCandidateDto,
@@ -64,7 +65,7 @@ export class ConventionsService {
     ref: { owner: string; name: string },
   ): Promise<SampledFile[]> {
     const ranked = await this.container.repoIntel.getConventionSamples(repoId, SAMPLE_COUNT);
-    const paths = [...new Set([...ranked, ...CONFIG_FILES])];
+    const paths = [...new Set([...ranked, ...configCandidates(ranked)])];
     const files: SampledFile[] = [];
     for (const path of paths) {
       try {

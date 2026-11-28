@@ -24,6 +24,9 @@ export const CONFIG_FILES = [
   '.editorconfig',
 ] as const;
 
+/** Config files are looked up at the repo root and in at most this many package folders. */
+export const MAX_CONFIG_ROOTS = 3;
+
 /** Per-file cap on what goes into the prompt (the full file is kept for grounding). */
 export const MAX_FILE_LINES = 160;
 export const MAX_FILE_CHARS = 6_000;

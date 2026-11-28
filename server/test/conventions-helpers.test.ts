@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   buildExtractionMessages,
   buildSkillDraft,
+  configCandidates,
   groundCandidates,
   locateSnippet,
   ruleKey,
@@ -30,6 +31,14 @@ describe('conventions helpers (no I/O, no model)', () => {
     expect(locateSnippet(FILE, "super('not_found', message, 404)")).toEqual({ startLine: 5, endLine: 5 });
     expect(locateSnippet(FILE, 'throw new HttpError(404)')).toBeNull();
     expect(locateSnippet(FILE, '}')).toBeNull(); // too short to prove anything
+  });
+
+  it('configCandidates looks at the root and at the package folders of the samples', () => {
+    const c = configCandidates(['server/src/a.ts', 'client/src/b.ts', 'server/src/c.ts', 'src/d.ts', 'README.md']);
+    expect(c).toContain('tsconfig.json');
+    expect(c).toContain('server/tsconfig.json');
+    expect(c).toContain('client/package.json');
+    expect(c).not.toContain('src/tsconfig.json');
   });
 
   it('ruleKey ignores case, punctuation and spacing', () => {
