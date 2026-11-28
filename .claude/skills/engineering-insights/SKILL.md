@@ -11,7 +11,7 @@ evidence-backed note in the **INSIGHTS.md of the package the work touched**.
 Two halves of one loop:
 
 1. **Read** — at the start of a task, read the `INSIGHTS.md` of every package you are
-   about to work in and state which entries apply. (Root `CLAUDE.md` requires this.)
+   about to work in and state which entries apply. (Root `AGENTS.md` requires this.)
 2. **Write** — when something worth keeping turns up, and again at the end of the task,
    run the workflow below.
 
@@ -26,7 +26,7 @@ Two halves of one loop:
 | several packages | each package gets only its own part |
 | root config / CI / docs only | usually not a package insight — skip |
 
-Never write insights into this `SKILL.md` or into a `CLAUDE.md`.
+Never write insights into this `SKILL.md` or into an `AGENTS.md` / `CLAUDE.md`.
 
 ## Sections (fixed)
 
