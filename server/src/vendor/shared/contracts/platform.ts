@@ -144,10 +144,9 @@ export const Repo = z.object({
   workspace_id: z.string(),
   owner: z.string(),
   name: z.string(),
-  full_name: z.string(),
+  slug: z.string(),
   default_branch: z.string(),
-  clone_path: z.string().nullable(),
-  last_polled_at: z.string().nullable(),
+  last_polled_at: z.number().nullable(),
   created_by: z.string().nullable(),
 });
 export type Repo = z.infer<typeof Repo>;
