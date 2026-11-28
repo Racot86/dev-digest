@@ -115,7 +115,6 @@ export function ConventionCard({
               size="sm"
               icon="Check"
               disabled={busy}
-              aria-pressed={status === "accepted"}
               onClick={() => toggle("accepted")}
             >
               {status === "accepted" ? t("card.undo") : t("card.accept")}
@@ -125,7 +124,6 @@ export function ConventionCard({
               size="sm"
               icon="X"
               disabled={busy}
-              aria-pressed={status === "rejected"}
               onClick={() => toggle("rejected")}
             >
               {status === "rejected" ? t("card.undo") : t("card.reject")}

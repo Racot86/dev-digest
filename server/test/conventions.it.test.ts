@@ -206,6 +206,25 @@ d('Conventions Extractor (Testcontainers pg, mock LLM)', () => {
     await app.close();
   });
 
+  it('a failing model call → 502 with a readable message, candidates untouched', async () => {
+    const before = await pg.handle.db.select().from(t.conventions);
+    const app = await buildApp({
+      config: config(),
+      db: pg.handle.db,
+      overrides: {
+        git: new MockGitClient({ files: FILES }),
+        // fixture does not fit the schema → the mock throws, like a provider error
+        llm: { openai: new MockLLMProvider('openai', { structured: { conventions: 'nope' } }) },
+        repoIntel: { getConventionSamples: async () => ['src/errors.ts'] } as unknown as RepoIntel,
+      },
+    });
+    const res = await app.inject({ method: 'POST', url: `/repos/${repoId}/conventions/extract` });
+    expect(res.statusCode).toBe(502);
+    expect(res.json().error.message).toContain('Feature Models');
+    expect(await pg.handle.db.select().from(t.conventions)).toHaveLength(before.length);
+    await app.close();
+  });
+
   it('unknown repo → 404; nothing to sample → 422 without calling the model', async () => {
     const { app, llm } = await appWith(FIRST_ANSWER);
     const missing = await app.inject({ method: 'POST', url: '/repos/00000000-0000-4000-8000-000000000000/conventions/extract' });

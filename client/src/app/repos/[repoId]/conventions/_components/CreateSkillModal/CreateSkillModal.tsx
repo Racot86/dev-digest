@@ -65,7 +65,14 @@ export function CreateSkillModal({
   };
 
   const canSave =
-    selected.length > 0 && name.trim() !== "" && body.trim() !== "" && !create.isPending;
+    selected.length > 0 &&
+    name.trim() !== "" &&
+    body.trim() !== "" &&
+    !create.isPending &&
+    !buildDraft.isPending;
+
+  // Closing mid-save would unmount the modal and lose the "created" confirmation.
+  const close = create.isPending ? undefined : onClose;
 
   const save = () =>
     create.mutate(
@@ -84,13 +91,13 @@ export function CreateSkillModal({
       width={760}
       title={t("modal.title")}
       subtitle={t("modal.subtitle")}
-      onClose={onClose}
+      onClose={close}
       footer={
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ flex: 1, fontSize: 12, color: "var(--text-muted)" }}>
             {t("modal.meta")}
           </span>
-          <Button kind="secondary" size="sm" onClick={onClose}>
+          <Button kind="secondary" size="sm" onClick={onClose} disabled={create.isPending}>
             {t("modal.cancel")}
           </Button>
           <Button kind="primary" size="sm" onClick={save} disabled={!canSave}>
@@ -123,7 +130,13 @@ export function CreateSkillModal({
         </FormField>
 
         <FormField label={t("modal.name")} required>
-          <TextInput value={name} onChange={setName} mono aria-label={t("modal.name")} />
+          <TextInput
+            value={name}
+            onChange={setName}
+            mono
+            aria-label={t("modal.name")}
+            disabled={buildDraft.isPending}
+          />
         </FormField>
 
         <FormField label={t("modal.description")} hint={t("modal.descriptionHint")}>
@@ -131,7 +144,9 @@ export function CreateSkillModal({
         </FormField>
 
         <FormField label={t("modal.body")} required>
-          {buildDraft.isPending && !body ? (
+          {buildDraft.isPending ? (
+            // Fields are replaced while a draft request is in flight, so a late
+            // answer can never overwrite something typed in the meantime.
             <p style={{ fontSize: 13, color: "var(--text-muted)" }}>{t("modal.building")}</p>
           ) : (
             <Textarea

@@ -34,6 +34,11 @@ export const MAX_FILE_CHARS = 6_000;
 /** Upper bound on candidates accepted from one model answer. */
 export const MAX_CANDIDATES = 20;
 
+/** Bounds on the model's free text, enforced by code after the call. */
+export const MAX_RULE_CHARS = 300;
+export const MAX_SNIPPET_LINES = 12;
+export const MAX_SNIPPET_CHARS = 1_500;
+
 /** A snippet shorter than this (non-whitespace chars) proves nothing. */
 export const MIN_SNIPPET_CHARS = 8;
 
@@ -42,3 +47,6 @@ export const EXTRACTION_SCHEMA_NAME = 'ConventionExtraction';
 
 /** Default name of the skill assembled from accepted conventions. */
 export const DEFAULT_SKILL_NAME = 'repo-conventions';
+
+/** Upper bound on a skill body saved from the modal. */
+export const MAX_SKILL_BODY_CHARS = 50_000;

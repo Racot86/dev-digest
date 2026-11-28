@@ -5,22 +5,29 @@ import { ConventionStatus } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { ConventionsService } from './service.js';
+import { MAX_RULE_CHARS, MAX_SKILL_BODY_CHARS } from './constants.js';
 
 const UpdateBody = z
   .object({
     status: ConventionStatus.optional(),
-    rule: z.string().trim().min(1).max(500).optional(),
+    rule: z
+      .string()
+      .trim()
+      .min(1)
+      .max(MAX_RULE_CHARS)
+      .transform((r) => r.replace(/\s+/g, ' '))
+      .optional(),
   })
   .refine((b) => b.status !== undefined || b.rule !== undefined, {
     message: 'Nothing to update',
   });
 
-const DraftBody = z.object({ convention_ids: z.array(z.string().uuid()).optional() });
+const DraftBody = z.object({ convention_ids: z.array(z.string().uuid()).min(1).optional() });
 
 const CreateSkillBody = z.object({
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(1024),
-  body: z.string().min(1),
+  body: z.string().min(1).max(MAX_SKILL_BODY_CHARS),
   convention_ids: z.array(z.string().uuid()).min(1),
 });
 

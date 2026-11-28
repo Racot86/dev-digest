@@ -5,7 +5,7 @@ import type {
   Skill,
 } from '@devdigest/shared';
 import type { Container } from '../../platform/container.js';
-import { NotFoundError, ValidationError } from '../../platform/errors.js';
+import { AppError, ExternalServiceError, NotFoundError, ValidationError } from '../../platform/errors.js';
 import { resolveFeatureModel } from '../settings/feature-models.js';
 import { toSkillDto } from '../skills/helpers.js';
 import { ConventionsRepository, type ConventionStatusValue } from './repository.js';
@@ -89,15 +89,24 @@ export class ConventionsService {
 
     const { provider, model } = await resolveFeatureModel(this.container, workspaceId, 'conventions');
     const llm = await this.container.llm(provider);
-    // The ONLY model call of a run.
-    const result = await llm.completeStructured({
-      model,
-      schema: ConventionExtraction,
-      schemaName: EXTRACTION_SCHEMA_NAME,
-      messages: buildExtractionMessages(repo.fullName, files),
-      temperature: 0.1,
-      maxRetries: 1,
-    });
+    // The ONLY model call of a run. A provider failure or an answer that does
+    // not fit the schema is reported as a 502 the UI can show; nothing is
+    // written, so the previous candidates stay as they were.
+    const result = await llm
+      .completeStructured({
+        model,
+        schema: ConventionExtraction,
+        schemaName: EXTRACTION_SCHEMA_NAME,
+        messages: buildExtractionMessages(repo.fullName, files),
+        temperature: 0.1,
+        maxRetries: 1,
+      })
+      .catch((err: unknown) => {
+        if (err instanceof AppError) throw err;
+        throw new ExternalServiceError(
+          `The model call failed (${provider}/${model}). Check the Conventions model in Settings → Feature Models and retry.`,
+        );
+      });
 
     const existing = await this.repo.listByRepo(workspaceId, repoId);
     const decided = new Set(
