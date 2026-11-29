@@ -25,6 +25,9 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - **2026-06-14** — `completeAgentRun`'s `values` shape is declared in TWO places that must match: the repo fn (`repository/run.repo.ts`) AND the interface wrapper (`repository.ts:151`). Adding a field (e.g. `costUsd`) needs both or typecheck fails.
 - **2026-06-17** — PR-list `GET /repos/:id/pulls` returns the latest batch's FINDINGS as full `Finding[]` records (not counts) under `PrMeta.findings`, mapped via `reviews/helpers.ts#findingRowToDto`; the client derives severity chips AND renders a hover popover from that one array (no second fetch, perfect chip↔popover consistency). The "latest review batch" here is a SEPARATE window from the cost block: cost windows over `agent_runs.ranAt`, findings windows over `reviews.createdAt` (both 120s). A pre-existing `rollupSeverities` helper in `modules/pulls/status.ts` (lowercase keys) was built for a counts-only variant — currently unused by the route. Evidence: `server/src/modules/pulls/routes.ts`.
 
+- **2026-11-29** — PR-list values (score, findings, cost) are computed on read in `GET /repos/:id/pulls` with `IN` queries and JS grouping; nothing is denormalised onto `pull_requests`. The grouping rules are pure functions so they can be unit-tested without Postgres: FINDINGS = latest review of each agent, COST = sum of all `done`, priced runs. Evidence: `server/src/modules/pulls/aggregates.ts`, `server/src/modules/pulls/routes.ts:119`, `server/test/pulls-aggregates.test.ts`.
+- **2026-11-29** — The shape of `completeAgentRun`'s values is declared twice — in `repository/run.repo.ts` and in the wrapper interface in `repository.ts` — and both must gain a new field (here `costUsd`) or typecheck fails. Evidence: `server/src/modules/reviews/repository/run.repo.ts:151`, `server/src/modules/reviews/repository.ts:159`.
+
 ## Tool & Library Notes
 
 - **2026-11-28** — Keys in `server/.env` are read only at process start: after editing the file, `GET /settings/secrets-status` keeps reporting `false` until the API is restarted. Keys saved through Settings → API Keys go to `~/.devdigest/secrets.json`, take effect immediately and override env. Evidence: `server/src/adapters/secrets/local.ts:38`, `server/src/platform/config.ts:101`.
@@ -37,6 +40,8 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 ## Recurring Errors & Fixes
 
 - **2026-06-14** — Adding a required field to a Zod contract (`RunStats.cost_usd`) breaks the inline fixture in `server/test/contracts.test.ts` (RunTrace parse). Update the `stats: {…}` fixture in the same change. Evidence: `server/test/contracts.test.ts:160`.
+
+- **2026-11-29** — Every API route answering 500 with "Failed query: select … from \"users\"" right after start means Postgres is not reachable (cause `ECONNREFUSED`), not a schema problem: Docker Desktop was not running, so the `devdigest-postgres` container was down. Start Docker; the container comes back and the API recovers without a restart. Evidence: `server/src/modules/_shared/context.ts`, `docker-compose.yml`.
 
 ## Session Notes
 
@@ -56,6 +61,11 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - Merged `upstream/lesson-2-lab/skills` (Skills in the product) into the fork; added module `modules/conventions` (sample by code → one structured call → ground by code → accept/reject/edit → skill `type=convention`, `source=extracted`).
 - Experiment on demo PR #5 (6 planted breaking changes), `deepseek-v4-flash`: General Reviewer without skills → 2 findings (one lumped CRITICAL); with the four API skills → 7 findings, each change separately (+1680 input tokens). API Contract Reviewer without skills already found 6/6; with skills it added the semver finding and deprecation-style fixes, but its DELETE-route finding was dropped by grounding.
 - pr-self-review found no criticals; fixed prompt/fence breakout, unbounded model text, 500 on model failure.
+
+### 2026-11-29 — run cost and PR-list findings (L01 lab, after mentor review)
+- Merged the lab branch `upstream/lesson-1-lab/run-cost` (migration `0010`, `agent_runs.cost_usd`, cost on `RunSummary` / `RunStats` / `PrMeta`).
+- Changed the list aggregates from the lab's 120-second "latest batch" window to explicit rules asked for in review: COST = all successful runs, FINDINGS = latest run of each agent.
+- Runs made before the column existed have `cost_usd = null` and show "—"; a fresh General Reviewer run on demo PR #4 stored $0.00062.
 
 ## Open Questions
 

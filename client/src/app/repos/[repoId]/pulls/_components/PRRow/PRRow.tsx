@@ -86,7 +86,9 @@ export function PRRow({
                 headSha={pr.head_sha}
                 prNumber={pr.number}
                 onSelect={(id) =>
-                  router.push(`/repos/${repoId}/pulls/${pr.number}?tab=findings&finding=${id}`)
+                  router.push(
+                    `/repos/${repoId}/pulls/${pr.number}?${new URLSearchParams({ tab: "findings", finding: id })}`,
+                  )
                 }
               />
             ))}

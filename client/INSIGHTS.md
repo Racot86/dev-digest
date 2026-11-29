@@ -7,6 +7,7 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 ## What Works
 
 - **2026-11-28** — Deriving list filters and their counters from one pure helper keeps them in sync: `countBySeverity(confidentFindings(...))` and `visibleFindings(...)` share the same confidence filter, so a counter always equals the number of cards its level shows, with or without "Hide low confidence". Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingsPanel/helpers.ts:5`.
+- **2026-11-29** — A hover popover inside the PR-list table must render in a portal with `position: fixed`: the table card has `overflow: hidden` and clips anything positioned inside it. `FindingsHoverCard` measures the anchor on open and closes on page scroll. Evidence: `client/src/components/FindingsHoverCard/FindingsHoverCard.tsx:3`.
 
 - **2026-06-14** — `formatCost` (`src/lib/cost.ts`) distinguishes MISSING data (`null`/`undefined` → "—") from a genuine zero (`0` → "$0.00"), widens precision for sub-cent values (~2 sig figs), and trims trailing zeros to a 2dp floor ("$0.06" not "$0.060", "$0.0013" not "$0.00"). Reuse it for any per-run money display.
 
@@ -20,6 +21,8 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 
 - **2026-11-28** — Findings reach the UI in one request: `usePrReviews(prId)` → `GET /pulls/:id/reviews` (query key `["reviews", prId]`) returns every review with its `findings[]`; the PR page hands them to `FindingsTab` → `ReviewRunAccordion` → `FindingsPanel`. Accept/dismiss invalidates that same key, so anything derived from the `findings` prop (counters, filters) refreshes without extra wiring. Evidence: `client/src/lib/hooks/reviews.ts:51`, `client/src/lib/hooks/reviews.ts:157`.
 - **2026-11-28** — `blockers` in the run header is not a severity count: it is CRITICAL findings that are not dismissed, so it can be lower than the CRITICAL counter in the run body. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/ReviewRunAccordion/ReviewRunAccordion.tsx:56`.
+- **2026-11-29** — The PR list's columns are three parallel lists that must change together: the CSS grid template `GRID`, the header keys `COLUMN_KEYS`, and the cells rendered in `PRRow`. Adding FINDINGS and COST meant one new track, one key and one cell each. Evidence: `client/src/app/repos/[repoId]/pulls/constants.ts:28`, `client/src/app/repos/[repoId]/pulls/constants.ts:43`, `client/src/app/repos/[repoId]/pulls/_components/PRRow/PRRow.tsx:72`.
+- **2026-11-29** — Missing cost and zero cost are different states everywhere: `formatCost(null)` is "—" and `formatCost(0)` is "$0.00"; sub-cent amounts keep about two significant figures (`$0.00062`). Use `formatCost` / `RunCostBadge`, never `toFixed(2)`. Evidence: `client/src/lib/cost.ts:14`, `client/src/components/RunCostBadge/RunCostBadge.tsx:25`.
 
 - **2026-06-17** — `FindingsHoverCard` renders its panel in a `createPortal(document.body)` with `position:fixed` (coords measured from the anchor's `getBoundingClientRect` on open, recomputed on resize, closed on scroll). This is the fix for the earlier `overflow:hidden` clipping limitation — the panel escapes any clipping ancestor. Because the panel is outside the anchor's subtree, BOTH the anchor and the portal panel carry the open/close mouse handlers (shared 120ms timer) so the pointer can cross the gap. Evidence: `client/src/components/FindingsHoverCard/FindingsHoverCard.tsx`.
 - **2026-06-17** — Finding deep-linking: a findings popover navigates to `…/pulls/:number?tab=findings&finding=:id`. The PR-detail page reads `?finding`, forces the findings tab, and threads `focusFindingId` → `FindingsTab` (resolves finding→run, reuses the `targetRunId` open+scroll) → `ReviewRunAccordion` (opens if it owns the finding) → `FindingsPanel` (scrolls to `[data-finding-id]` + `defaultExpanded`). A finding's file:line link opens the PR's Files tab (`githubPrFilesUrl`), not the standalone blob. Evidence: `pulls/[number]/page.tsx`, `FindingsTab`, `ReviewRunAccordion`, `FindingsPanel`.
@@ -55,6 +58,10 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - A level with no findings renders `0` and is disabled unless it is the active one, so a filter can always be cleared.
 - No server change: no route, migration, query or model call.
 - Tests and typecheck were green while the dev build was broken (runtime import from `@devdigest/shared`) — only clicking through the real app caught it.
+### 2026-11-29 — cost and findings on the list, Timeline and Trace drawer (L01 lab, after mentor review)
+- The first submission skipped the lab's own feature; the mentor sent it back. Added COST and FINDINGS columns to the PR list, cost and severity chips to the Timeline, a COST card to the Trace drawer.
+- The list chips (`FindingsCountChips`) hide empty levels and are not clickable; the run-body counters (`SeverityCounters`) show `0` and filter. Kept as two components.
+- Checked in the running app on demo PR #4: list shows `2 critical · 1 warning` and `$0.00062`, Timeline shows `4,806 tok · $0.00062`, Trace drawer shows COST `$0.00062`; the older unpriced run shows "—".
 
 ### 2026-06-18
 - Built Skills UI (L02): `lib/hooks/skills.ts`, `/skills` page + SkillsListView + SkillCard + ImportDrawer, `/skills/[id]` + SkillEditor with Config/Preview/Versions/Stats tabs, AgentEditor SkillsTab (HTML5 DnD reorder, checkbox link/unlink), nav SKILLS LAB section, i18n keys.

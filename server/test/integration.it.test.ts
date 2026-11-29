@@ -131,7 +131,7 @@ d('Testcontainers: DB-backed routes via app.inject', () => {
     await app.close();
   });
 
-  it('GET /repos/:id/pulls rolls up per-severity findings for the latest review batch', async () => {
+  it('GET /repos/:id/pulls rolls up per-severity findings of the latest review of each agent', async () => {
     const config = loadConfig({ ...process.env, NODE_ENV: 'test' } as NodeJS.ProcessEnv);
     const app = await buildApp({
       config,
@@ -148,13 +148,19 @@ d('Testcontainers: DB-backed routes via app.inject', () => {
     const baseWarn = tally(pr.findings, 'WARNING');
     const baseSugg = tally(pr.findings, 'SUGGESTION');
 
-    // Add a fresh review batch (newest → anchors the latest batch). We assert on
+    // Add a fresh review by an agent that has not reviewed this PR yet. FINDINGS
+    // = the latest review of EACH agent (pulls/aggregates.ts), so a new agent
+    // adds to the list while the other agents' latest reviews stay. We assert on
     // the DELTA so the test is robust to whatever the seed already attached.
     const db = pg.handle.db;
     const ws = (await db.select().from(t.workspaces).limit(1))[0]!;
+    const reviewed = new Set(
+      (await db.select().from(t.reviews).where(eq(t.reviews.prId, pr.id))).map((r) => r.agentId),
+    );
+    const agent = (await db.select().from(t.agents)).find((a) => !reviewed.has(a.id))!;
     const [review] = await db
       .insert(t.reviews)
-      .values({ workspaceId: ws.id, prId: pr.id, kind: 'review', score: 42 })
+      .values({ workspaceId: ws.id, prId: pr.id, agentId: agent.id, kind: 'review', score: 42 })
       .returning();
     const mk = (severity: string, i: number) => ({
       reviewId: review!.id,
@@ -180,7 +186,7 @@ d('Testcontainers: DB-backed routes via app.inject', () => {
 
     const after = (await app.inject({ method: 'GET', url: `/repos/${repoId}/pulls` })).json();
     const updated = after.find((p: { id: string }) => p.id === pr.id)!;
-    // Delta over baseline == the batch we just inserted (2 CRITICAL, 1 WARNING,
+    // Delta over baseline == the review we just inserted (2 CRITICAL, 1 WARNING,
     // 3 SUGGESTION); the latest review now drives the score ring too. Findings
     // are returned as records (chips derive counts client-side).
     expect(tally(updated.findings, 'CRITICAL') - baseCrit).toBe(2);
