@@ -52,14 +52,22 @@ export function FindingsPanel({
 
   // Focus a specific finding (from a findings popover / deep-link): move the
   // keyboard focus index to it and scroll its card into view.
+  // Once per target: `shown` gets a new identity after every accept/dismiss or
+  // filter change, and re-focusing then would steal the keyboard focus back.
+  const handledTargetRef = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (!targetFindingId) return;
+    if (!targetFindingId) {
+      handledTargetRef.current = null;
+      return;
+    }
+    if (handledTargetRef.current === targetFindingId) return;
     const idx = shown.findIndex((f) => f.id === targetFindingId);
-    if (idx < 0) return;
+    if (idx < 0) return; // not loaded yet (or filtered out) — retry on the next change
+    handledTargetRef.current = targetFindingId;
     setFocusIdx(idx);
     const id = window.setTimeout(() => {
       document
-        .querySelector(`[data-finding-id="${targetFindingId}"]`)
+        .querySelector(`[data-finding-id="${CSS.escape(targetFindingId)}"]`)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 60);
     return () => window.clearTimeout(id);

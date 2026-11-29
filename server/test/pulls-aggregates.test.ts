@@ -22,6 +22,21 @@ describe('pickLatestReviews', () => {
     expect([...prByReviewId.keys()]).toEqual(['new-a']);
   });
 
+  it('resolves a same-millisecond tie the same way in either input order', () => {
+    const a = { id: 'aaa', prId: 'pr1', agentId: 'x', score: 10, createdAt: at('2026-11-20T10:00:00Z') };
+    const b = { id: 'bbb', prId: 'pr1', agentId: 'y', score: 90, createdAt: at('2026-11-20T10:00:00Z') };
+    expect(pickLatestReviews([a, b]).latestByPr.get('pr1')).toEqual({ score: 90 });
+    expect(pickLatestReviews([b, a]).latestByPr.get('pr1')).toEqual({ score: 90 });
+  });
+
+  it('groups reviews stored without an agent together per PR', () => {
+    const { prByReviewId } = pickLatestReviews([
+      { id: 'n1', prId: 'pr1', agentId: null, score: 1, createdAt: at('2026-11-20T10:00:00Z') },
+      { id: 'n2', prId: 'pr1', agentId: null, score: 2, createdAt: at('2026-11-21T10:00:00Z') },
+    ]);
+    expect([...prByReviewId.keys()]).toEqual(['n2']);
+  });
+
   it('keeps PRs apart even when the same agent reviewed both', () => {
     const { prByReviewId, latestByPr } = pickLatestReviews([
       { id: 'r1', prId: 'pr1', agentId: 'a', score: 10, createdAt: at('2026-11-20T10:00:00Z') },

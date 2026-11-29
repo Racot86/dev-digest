@@ -91,10 +91,19 @@ export function FindingsTab({
   // Focus a specific finding (from a findings popover / deep-link): open the run
   // that owns it (so its accordion scrolls into view), then the FindingsPanel
   // scrolls to + expands the exact card via targetFindingId.
+  // Once per finding id: `runs` changes on every refetch, and re-opening the
+  // accordion then would undo a collapse the user just made.
+  const handledFocusRef = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (!focusFindingId) return;
+    if (!focusFindingId) {
+      handledFocusRef.current = null;
+      return;
+    }
+    if (handledFocusRef.current === focusFindingId) return;
     const owner = runs.find((r) => r.run_id && r.findings.some((f) => f.id === focusFindingId));
-    if (owner?.run_id) setTarget((p) => ({ runId: owner.run_id!, n: (p?.n ?? 0) + 1 }));
+    if (!owner?.run_id) return; // reviews not loaded yet — retry when they arrive
+    handledFocusRef.current = focusFindingId;
+    setTarget((p) => ({ runId: owner.run_id!, n: (p?.n ?? 0) + 1 }));
   }, [focusFindingId, runs]);
 
   return (

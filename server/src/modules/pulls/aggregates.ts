@@ -5,7 +5,9 @@
  * unit-testable without Postgres:
  *   - FINDINGS = the findings of the LATEST review of EACH agent on the PR. An
  *     agent that was re-run replaces its own earlier result instead of doubling
- *     the count; agents that ran once keep contributing.
+ *     the count; agents that ran once keep contributing. Accepted and dismissed
+ *     findings are included: the list shows what the review found, the PR page
+ *     is where triage state lives.
  *   - COST = the sum over ALL successful, priced runs of the PR — what reviewing
  *     this PR has cost so far, re-runs included.
  */
@@ -30,7 +32,11 @@ const ts = (d: Date | null): number => (d ? d.getTime() : 0);
 
 /** Pick the newest review per PR and the newest review per (PR, agent). */
 export function pickLatestReviews(rows: ReadonlyArray<ReviewAggRow>): LatestReviews {
-  const newestFirst = [...rows].sort((a, b) => ts(b.createdAt) - ts(a.createdAt));
+  // Tie-break on id so two reviews created in the same millisecond (parallel
+  // agents) always resolve the same way, whatever order the query returned.
+  const newestFirst = [...rows].sort(
+    (a, b) => ts(b.createdAt) - ts(a.createdAt) || b.id.localeCompare(a.id),
+  );
   const latestByPr = new Map<string, { score: number | null }>();
   const prByReviewId = new Map<string, string>();
   const seenAgents = new Set<string>();

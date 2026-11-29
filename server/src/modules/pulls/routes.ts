@@ -131,7 +131,13 @@ export default async function pullsRoutes(appBase: FastifyInstance) {
           createdAt: t.reviews.createdAt,
         })
         .from(t.reviews)
-        .where(and(inArray(t.reviews.prId, prIds), eq(t.reviews.kind, 'review')));
+        .where(
+          and(
+            eq(t.reviews.workspaceId, workspaceId),
+            inArray(t.reviews.prId, prIds),
+            eq(t.reviews.kind, 'review'),
+          ),
+        );
       const latest = pickLatestReviews(reviewRows);
       latestReviewByPr = latest.latestByPr;
 
@@ -190,7 +196,7 @@ export default async function pullsRoutes(appBase: FastifyInstance) {
         opened_at: r.openedAt?.toISOString() ?? null,
         updated_at: r.updatedAt?.toISOString() ?? null,
         score: review ? review.score : null,
-        cost_usd: costByPr.has(r.id) ? costByPr.get(r.id)! : null,
+        cost_usd: costByPr.get(r.id) ?? null,
         findings: findingsByPr.get(r.id) ?? null,
       };
     });
