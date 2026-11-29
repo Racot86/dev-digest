@@ -1,0 +1,19 @@
+{
+  "name": "Severity counters filter a review run's findings",
+  "description": "From PR #482, open the Agent runs tab. The seeded run has one CRITICAL and one WARNING finding, so the counters above the card list read '1 CRITICAL', '1 WARNING', '0 SUGGESTION'. Clicking '1 WARNING' keeps the WARNING card visible; clicking it again clears the filter and the CRITICAL card is back. Counter buttons are located by accessible name (role=button), which is the rendered label. Read-only seeded data (no model call, no server request on click). `wait --text` can only assert presence, so this flow does not prove the other card disappeared — FindingsPanel.test.tsx covers that. Assumes a freshly-seeded DB (see e2e/README.md).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/"], "label": "load the app root" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
+    { "cmd": ["find", "text", "Add rate limiting to public API endpoints", "click"], "label": "open the PR row" },
+    { "cmd": ["wait", "--url", "/pulls/482"], "label": "navigate to the PR detail route" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "PR detail data settles" },
+    { "cmd": ["find", "role", "button", "click", "--name", "Agent runs"], "label": "switch to the Agent runs tab" },
+    { "cmd": ["wait", "--url", "tab=findings"], "label": "findings tab is active in the URL" },
+    { "cmd": ["wait", "--text", "1 CRITICAL"], "label": "CRITICAL counter matches the seeded findings" },
+    { "cmd": ["wait", "--text", "0 SUGGESTION"], "label": "an empty level still shows 0" },
+    { "cmd": ["find", "role", "button", "click", "--name", "1 WARNING"], "label": "filter the run by WARNING" },
+    { "cmd": ["wait", "--text", "N+1 query in user list endpoint"], "label": "the WARNING finding stays in the list" },
+    { "cmd": ["find", "role", "button", "click", "--name", "1 WARNING"], "label": "click the active counter again to clear the filter" },
+    { "cmd": ["wait", "--text", "Hardcoded Stripe secret key in commit"], "label": "the full list is back (CRITICAL card visible)" }
+  ]
+}

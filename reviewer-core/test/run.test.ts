@@ -135,4 +135,66 @@ describe('reviewPullRequest (engine)', () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every((s) => s === 'sess-abc')).toBe(true);
   });
+
+  // Cost is read from the provider result, never recomputed: one figure per LLM
+  // call, summed across the map-reduce chunks.
+  describe('costUsd accumulation', () => {
+    const TWO_FILES =
+      'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1,1 +1,2 @@\n const a = 1;\n+const b = 2;\n' +
+      'diff --git a/src/c.ts b/src/c.ts\n--- a/src/c.ts\n+++ b/src/c.ts\n@@ -1,1 +1,2 @@\n const c = 3;\n+const d = 4;';
+    const clean = { verdict: 'approve', summary: 'ok', score: 100, findings: [] };
+
+    /** A provider that answers each call with the next cost from the list. */
+    function pricedProvider(costs: (number | null)[]): LLMProvider {
+      let call = 0;
+      return {
+        id: 'openrouter',
+        async completeStructured<T>(req): Promise<StructuredResult<T>> {
+          const costUsd = costs[call++] ?? null;
+          return { data: clean as unknown as T, model: req.model, tokensIn: 10, tokensOut: 5, costUsd, raw: '', attempts: 1 };
+        },
+        async listModels() {
+          return [];
+        },
+      } as unknown as LLMProvider;
+    }
+
+    it('map-reduce sums the cost and tokens of every chunk', async () => {
+      const diff = await new MockGitClient({ diff: TWO_FILES }).diff();
+      const outcome = await reviewPullRequest({
+        systemPrompt: 'reviewer',
+        model: 'm',
+        diff,
+        llm: pricedProvider([0.002, 0.003]),
+        strategy: 'map-reduce',
+      });
+      expect(outcome.mode).toBe('map-reduce');
+      expect(outcome.costUsd).toBeCloseTo(0.005);
+      expect(outcome.tokensIn).toBe(20);
+      expect(outcome.tokensOut).toBe(10);
+    });
+
+    it('one unpriced chunk makes the whole run unpriced (null, not a partial sum)', async () => {
+      const diff = await new MockGitClient({ diff: TWO_FILES }).diff();
+      const outcome = await reviewPullRequest({
+        systemPrompt: 'reviewer',
+        model: 'm',
+        diff,
+        llm: pricedProvider([0.002, null]),
+        strategy: 'map-reduce',
+      });
+      expect(outcome.costUsd).toBeNull();
+    });
+
+    it('a free model reports a real 0, which stays distinct from null', async () => {
+      const diff = await new MockGitClient().diff();
+      const outcome = await reviewPullRequest({
+        systemPrompt: 'reviewer',
+        model: 'm',
+        diff,
+        llm: pricedProvider([0]),
+      });
+      expect(outcome.costUsd).toBe(0);
+    });
+  });
 });
