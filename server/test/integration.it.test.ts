@@ -157,7 +157,8 @@ d('Testcontainers: DB-backed routes via app.inject', () => {
     const reviewed = new Set(
       (await db.select().from(t.reviews).where(eq(t.reviews.prId, pr.id))).map((r) => r.agentId),
     );
-    const agent = (await db.select().from(t.agents)).find((a) => !reviewed.has(a.id))!;
+    const agent = (await db.select().from(t.agents)).find((a) => !reviewed.has(a.id));
+    if (!agent) throw new Error('seed must leave an agent that has not reviewed the first PR');
     const [review] = await db
       .insert(t.reviews)
       .values({ workspaceId: ws.id, prId: pr.id, agentId: agent.id, kind: 'review', score: 42 })
