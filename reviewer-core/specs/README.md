@@ -1,3 +1,7 @@
 # specs — reviewer-core
 
-Feature specs / acceptance criteria for the `reviewer-core` package.
+Behaviour contracts for the `reviewer-core` package.
+
+| Spec | Status |
+|---|---|
+| [`cost-accounting.md`](cost-accounting.md) | implemented, covered by `test/run.test.ts` |
