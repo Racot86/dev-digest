@@ -19,7 +19,7 @@ export function OrderToggle({
   return (
     <div style={s.toggle} role="group">
       <Button
-        kind="ghost"
+        kind={order === "smart" ? "secondary" : "ghost"}
         size="sm"
         active={order === "smart"}
         aria-pressed={order === "smart"}
@@ -28,7 +28,7 @@ export function OrderToggle({
         {t("smartOrder")}
       </Button>
       <Button
-        kind="ghost"
+        kind={order === "original" ? "secondary" : "ghost"}
         size="sm"
         active={order === "original"}
         aria-pressed={order === "original"}
