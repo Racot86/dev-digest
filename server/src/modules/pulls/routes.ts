@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { PrMeta, PrDetail, GitHubClient, PrReviewComment } from '@devdigest/shared';
 import { PrCommentInput } from '@devdigest/shared';
 import * as t from '../../db/schema.js';
@@ -8,6 +8,8 @@ import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import { deriveReviewStatus } from './status.js';
+import { findingRowToDto } from '../reviews/helpers.js';
+import { pickLatestReviews, sumCostByPr } from './aggregates.js';
 
 /**
  * F1 — pulls module. PR import via Octokit (list + per-PR detail).
@@ -111,22 +113,63 @@ export default async function pullsRoutes(appBase: FastifyInstance) {
       }
     }
 
-    // Latest-review SCORE per PR for the list's score ring. Computed on read
-    // from reviews (no FK denorm); the list is small, so one IN-query + JS
-    // grouping is cheap. (The per-severity FINDINGS breakdown is intentionally
-    // not surfaced on the list — findings live on the PR detail page.)
+    // Per-PR aggregates for the list, computed on read (no FK denorm): the list
+    // is small, so a few IN-queries + JS grouping is cheap. The grouping rules
+    // live in ./aggregates.ts (pure, unit-tested).
     const prIds = rows.map((r) => r.id);
-    const latestReviewByPr = new Map<string, { score: number | null }>();
+    let latestReviewByPr = new Map<string, { score: number | null }>();
+    const findingsByPr = new Map<string, ReturnType<typeof findingRowToDto>[]>();
+    let costByPr = new Map<string, number>();
     if (prIds.length > 0) {
+      // SCORE = the newest review; FINDINGS = the latest review of each agent.
       const reviewRows = await container.db
-        .select({ prId: t.reviews.prId, score: t.reviews.score })
+        .select({
+          id: t.reviews.id,
+          prId: t.reviews.prId,
+          agentId: t.reviews.agentId,
+          score: t.reviews.score,
+          createdAt: t.reviews.createdAt,
+        })
         .from(t.reviews)
-        .where(and(inArray(t.reviews.prId, prIds), eq(t.reviews.kind, 'review')))
-        .orderBy(desc(t.reviews.createdAt));
-      // Rows are newest-first → first seen per PR is the latest review.
-      for (const rv of reviewRows) {
-        if (!latestReviewByPr.has(rv.prId)) latestReviewByPr.set(rv.prId, { score: rv.score });
+        .where(
+          and(
+            eq(t.reviews.workspaceId, workspaceId),
+            inArray(t.reviews.prId, prIds),
+            eq(t.reviews.kind, 'review'),
+          ),
+        );
+      const latest = pickLatestReviews(reviewRows);
+      latestReviewByPr = latest.latestByPr;
+
+      // One IN-query over those reviews' findings, mapped to the wire DTO. The
+      // list shows per-severity chips (counted client-side) + a hover popover.
+      const reviewIds = [...latest.prByReviewId.keys()];
+      if (reviewIds.length > 0) {
+        const findingRows = await container.db
+          .select()
+          .from(t.findings)
+          .where(inArray(t.findings.reviewId, reviewIds));
+        for (const row of findingRows) {
+          const prId = latest.prByReviewId.get(row.reviewId);
+          if (!prId) continue;
+          const arr = findingsByPr.get(prId) ?? [];
+          arr.push(findingRowToDto(row));
+          findingsByPr.set(prId, arr);
+        }
       }
+
+      // COST = every successful, priced run of the PR, re-runs included.
+      const runRows = await container.db
+        .select({ prId: t.agentRuns.prId, costUsd: t.agentRuns.costUsd })
+        .from(t.agentRuns)
+        .where(
+          and(
+            eq(t.agentRuns.workspaceId, workspaceId),
+            inArray(t.agentRuns.prId, prIds),
+            eq(t.agentRuns.status, 'done'),
+          ),
+        );
+      costByPr = sumCostByPr(runRows);
     }
 
     const now = Date.now();
@@ -153,6 +196,8 @@ export default async function pullsRoutes(appBase: FastifyInstance) {
         opened_at: r.openedAt?.toISOString() ?? null,
         updated_at: r.updatedAt?.toISOString() ?? null,
         score: review ? review.score : null,
+        cost_usd: costByPr.get(r.id) ?? null,
+        findings: findingsByPr.get(r.id) ?? null,
       };
     });
   });
