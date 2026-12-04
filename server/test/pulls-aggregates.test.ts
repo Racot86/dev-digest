@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pickLatestReviews, sumCostByPr } from '../src/modules/pulls/aggregates.js';
+import { sumCostByPr } from '../src/modules/pulls/aggregates.js';
+import { pickLatestReviews } from '../src/modules/_shared/latest-reviews.js';
 
 const at = (iso: string) => new Date(iso);
 
