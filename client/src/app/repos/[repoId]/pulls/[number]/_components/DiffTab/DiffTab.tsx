@@ -60,7 +60,8 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
   const [userShow, setUserShow] = React.useState<boolean | null>(null);
 
   const findings = React.useMemo(() => latestReviewFindings(reviews ?? []), [reviews]);
-  const reviewed = hasReview(reviews ?? []);
+  // While reviews are still loading, do not claim "review not run yet".
+  const reviewed = reviews === undefined || hasReview(reviews);
   const groups = groupFiles(files, smartDiff);
   const commentCount = comments?.length ?? 0;
   const showComments = userShow ?? findings.length > 0;

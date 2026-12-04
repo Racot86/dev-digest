@@ -74,8 +74,8 @@
     "boilerplateDesc": "Lock files, generated, snapshots",
     "smartOrder": "Smart order",
     "originalOrder": "Original order",
-    "filesChanged": "Files changed · {count} files",
-    "filesWithFindings": "{count} files with findings",
+    "filesChanged": "Files changed · {count, plural, one {# file} other {# files}}",
+    "filesWithFindings": "{count, plural, one {# file} other {# files}} with findings",
     "noReviewYet": "Review not run yet",
     "showComments": "Show comments ({count})",
     "hideComments": "Hide comments ({count})"
