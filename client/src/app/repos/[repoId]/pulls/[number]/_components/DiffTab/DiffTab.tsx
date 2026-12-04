@@ -1,11 +1,25 @@
+/* DiffTab — "Files changed": files grouped by role (smart order) or in GitHub
+   order, with the latest review's findings rendered inside the diff. */
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { SectionLabel, Button } from "@devdigest/ui";
-import { DiffViewer, type DiffCommentApi } from "@/components/diff-viewer";
-import { usePrComments, useCreatePrComment } from "@/lib/hooks/reviews";
+import { DiffViewer, type DiffCommentApi, type DiffFindingApi } from "@/components/diff-viewer";
+import {
+  usePrComments,
+  useCreatePrComment,
+  usePrReviews,
+  useSmartDiff,
+  useFindingAction,
+} from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
 import type { PrFile } from "@devdigest/shared";
+import { FindingCard } from "../FindingCard";
+import { SmartDiffGroup } from "../SmartDiffGroup";
+import { OrderToggle, type DiffOrder } from "./OrderToggle";
+import { groupFiles, hasReview, latestReviewFindings } from "./helpers";
+import { s } from "./styles";
 
 interface DiffTabProps {
   prId: string | null;
@@ -13,15 +27,44 @@ interface DiffTabProps {
   files: PrFile[];
   /** Inline commenting is offered only on open PRs (GitHub rejects otherwise). */
   canComment?: boolean;
+  repoFullName?: string | null;
+  headSha?: string | null;
 }
 
-export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
-  const { data: comments } = usePrComments(prId);
-  const create = useCreatePrComment(prId);
-  // Comments start hidden so the diff is clean by default — toggle to reveal.
-  const [showComments, setShowComments] = React.useState(false);
+/** Height of the sticky PR header, so group headers can stick right below it. */
+function useStickyTop(): number {
+  const [top, setTop] = React.useState(0);
+  React.useEffect(() => {
+    const el = document.querySelector<HTMLElement>("[data-sticky-header]");
+    if (!el) return;
+    const measure = () => setTop(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return top;
+}
 
+export function DiffTab({ prId, filesCount, files, canComment, repoFullName, headSha }: DiffTabProps) {
+  const t = useTranslations("prReview.smartDiff");
+  const { data: comments } = usePrComments(prId);
+  const { data: reviews } = usePrReviews(prId);
+  const { data: smartDiff } = useSmartDiff(prId);
+  const create = useCreatePrComment(prId);
+  const action = useFindingAction();
+  const stickyTop = useStickyTop();
+  const [order, setOrder] = React.useState<DiffOrder>("smart");
+  // null = "no explicit choice": derive the default from whether findings exist.
+  const [userShow, setUserShow] = React.useState<boolean | null>(null);
+
+  const findings = React.useMemo(() => latestReviewFindings(reviews ?? []), [reviews]);
+  const reviewed = hasReview(reviews ?? []);
+  const groups = groupFiles(files, smartDiff);
   const commentCount = comments?.length ?? 0;
+  const showComments = userShow ?? findings.length > 0;
+  const total = commentCount + findings.length;
 
   const commenting: DiffCommentApi = {
     comments: comments ?? [],
@@ -31,7 +74,7 @@ export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
     onSubmit: async (input) => {
       try {
         const res = await create.mutateAsync(input);
-        setShowComments(true); // a just-posted comment shouldn't stay hidden
+        setUserShow(true); // a just-posted comment shouldn't stay hidden
         return res;
       } catch (err) {
         notify.error(err instanceof Error ? err.message : "Couldn't post the comment to GitHub.");
@@ -40,26 +83,62 @@ export function DiffTab({ prId, filesCount, files, canComment }: DiffTabProps) {
     },
   };
 
+  const findingApi: DiffFindingApi = {
+    findings,
+    showFindings: showComments,
+    renderFinding: (f) => (
+      <FindingCard
+        key={f.id}
+        f={f}
+        compact
+        defaultExpanded
+        pending={action.isPending && action.variables?.findingId === f.id}
+        onAction={(a) => action.mutate({ findingId: f.id, action: a, prId: prId ?? undefined })}
+        repoFullName={repoFullName}
+        headSha={headSha}
+      />
+    ),
+  };
+
   return (
     <section>
       <SectionLabel
         icon="Code"
         right={
-          commentCount > 0 ? (
-            <Button
-              kind="ghost"
-              size="sm"
-              icon={showComments ? "EyeOff" : "Eye"}
-              onClick={() => setShowComments((v) => !v)}
-            >
-              {showComments ? "Hide comments" : "Show comments"} ({commentCount})
-            </Button>
-          ) : undefined
+          <div style={s.right}>
+            {!reviewed && <span style={s.note}>{t("noReviewYet")}</span>}
+            {total > 0 && (
+              <Button
+                kind="ghost"
+                size="sm"
+                icon={showComments ? "EyeOff" : "Eye"}
+                onClick={() => setUserShow(!showComments)}
+              >
+                {t(showComments ? "hideComments" : "showComments", { count: total })}
+              </Button>
+            )}
+            <OrderToggle order={order} onChange={setOrder} />
+          </div>
         }
       >
-        Files changed · {filesCount} files
+        {t("filesChanged", { count: filesCount })}
       </SectionLabel>
-      <DiffViewer files={files} commenting={commenting} />
+      {order === "smart" && groups ? (
+        <div style={s.groups}>
+          {groups.map((g) => (
+            <SmartDiffGroup
+              key={g.role}
+              group={g}
+              reviewed={reviewed}
+              stickyTop={stickyTop}
+              commenting={commenting}
+              findings={findingApi}
+            />
+          ))}
+        </div>
+      ) : (
+        <DiffViewer files={files} commenting={commenting} findings={findingApi} />
+      )}
     </section>
   );
 }

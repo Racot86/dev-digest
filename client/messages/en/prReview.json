@@ -64,7 +64,21 @@
     "largeBody": "Consider splitting it into smaller, focused PRs for easier review:",
     "filesCount": "{count} files",
     "findingLines": "{count} finding-lines",
-    "groupedByRole": "Smart Diff · grouped by role"
+    "groupedByRole": "Smart Diff · grouped by role",
+    "testsLabel": "Tests",
+    "docsLabel": "Docs",
+    "coreDesc": "Logic that changes behaviour",
+    "testsDesc": "Tests and fixtures",
+    "wiringDesc": "Barrels, config, CI",
+    "docsDesc": "Documentation",
+    "boilerplateDesc": "Lock files, generated, snapshots",
+    "smartOrder": "Smart order",
+    "originalOrder": "Original order",
+    "filesChanged": "Files changed · {count} files",
+    "filesWithFindings": "{count} files with findings",
+    "noReviewYet": "Review not run yet",
+    "showComments": "Show comments ({count})",
+    "hideComments": "Hide comments ({count})"
   },
   "list": {
     "breadcrumb": "Pull Requests",
