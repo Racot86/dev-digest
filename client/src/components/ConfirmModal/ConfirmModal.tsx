@@ -3,6 +3,7 @@
 "use client";
 
 import React from "react";
+import { createPortal } from "react-dom";
 import { Button, Modal } from "@devdigest/ui";
 import { s } from "./styles";
 
@@ -29,9 +30,10 @@ export function ConfirmModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onCancel]);
 
-  return (
-    // The modal renders inside the card that opened it: keep its clicks from
-    // reaching the card's own onClick (which navigates).
+  // Rendered in a portal so the card that opened it cannot dim or clip it (a
+  // disabled card is semi-transparent). React events still bubble to that card
+  // through the portal, so clicks are stopped here before its onClick navigates.
+  return createPortal(
     <div onClick={(e) => e.stopPropagation()}>
       <Modal
         width={400}
@@ -49,6 +51,7 @@ export function ConfirmModal({
           </div>
         }
       />
-    </div>
+    </div>,
+    document.body,
   );
 }
