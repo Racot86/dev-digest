@@ -148,5 +148,14 @@
     "bodyLabel": "Skill body (Markdown)",
     "bodyHint": "Saving a changed body creates a new immutable version.",
     "version": "v{version}"
+  },
+  "card": {
+    "version": "v{version}",
+    "agentCount": "{count, plural, =0 {not linked} one {# agent} other {# agents}}",
+    "delete": "Delete skill",
+    "deleteTitle": "Delete skill",
+    "deleteBody": "\"{name}\" will be permanently removed. This cannot be undone.",
+    "deleteConfirm": "Delete",
+    "cancel": "Cancel"
   }
 }
