@@ -40,6 +40,11 @@
     "reply": "Reply",
     "viewOnGitHub": "View on GitHub",
     "postedToGitHub": "Posts to GitHub immediately",
-    "outdatedTitle": "{count} comment(s) on older revisions"
+    "outdatedTitle": "{count} comment(s) on older revisions",
+    "fileHasFindings": "Has review findings",
+    "lineBlocker": "blocker",
+    "lineWarning": "warning",
+    "lineSuggestion": "suggestion",
+    "unanchoredTitle": "{count} finding(s) on lines outside this diff"
   }
 }

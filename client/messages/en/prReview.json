@@ -62,9 +62,23 @@
     "boilerplateLabel": "Boilerplate",
     "largeTitle": "This PR is large ({lines} changed lines)",
     "largeBody": "Consider splitting it into smaller, focused PRs for easier review:",
-    "filesCount": "{count} files",
+    "filesCount": "{count, plural, one {# file} other {# files}}",
     "findingLines": "{count} finding-lines",
-    "groupedByRole": "Smart Diff · grouped by role"
+    "groupedByRole": "Smart Diff · grouped by role",
+    "testsLabel": "Tests",
+    "docsLabel": "Docs",
+    "coreDesc": "Logic that changes behaviour",
+    "testsDesc": "Tests and fixtures",
+    "wiringDesc": "Barrels, config, CI",
+    "docsDesc": "Documentation",
+    "boilerplateDesc": "Lock files, generated, snapshots",
+    "smartOrder": "Smart order",
+    "originalOrder": "Original order",
+    "filesChanged": "Files changed · {count, plural, one {# file} other {# files}}",
+    "filesWithFindings": "{count, plural, one {# file} other {# files}} with findings",
+    "noReviewYet": "Review not run yet",
+    "showComments": "Show comments ({count})",
+    "hideComments": "Hide comments ({count})"
   },
   "list": {
     "breadcrumb": "Pull Requests",
@@ -117,5 +131,16 @@
   },
   "findingsPopover": {
     "header": "{count} findings"
+  },
+  "overview": {
+    "descriptionLabel": "Description"
+  },
+  "intent": {
+    "sectionLabel": "Intent",
+    "recompute": "Recompute",
+    "recomputeAriaLabel": "Recompute PR intent",
+    "inScopeLabel": "In scope",
+    "outOfScopeLabel": "Out of scope",
+    "error": "Could not load intent. Click Recompute to try again."
   }
 }

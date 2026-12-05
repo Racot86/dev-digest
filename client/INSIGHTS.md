@@ -42,6 +42,7 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 
 - **2026-11-28** — The vendored `Textarea` forwards no extra props and `FormField`'s `<label>` has no `htmlFor`, so a textarea inside a `FormField` has no accessible name: RTL cannot `getByLabelText` it (tests fall back to `getByDisplayValue`). `TextInput` does forward `aria-label`. Evidence: `client/src/vendor/ui/kit/Textarea.tsx:4`, `client/src/vendor/ui/kit/FormField.tsx:19`.
 - **2026-11-28** — `vitest run "src/app/repos/[repoId]/…"` finds no tests: the brackets are treated as a glob character class. Filter by file name instead (`vitest run ConventionsView`).
+- **2026-12-04** — `@testing-library/user-event` is NOT installed (and lockfiles are off-limits), so component tests drive interaction with `fireEvent`; importing `userEvent` fails at transform time with an import-resolution error. Evidence: `client/node_modules/@testing-library/` holds only dom, jest-dom, react; tests use `fireEvent` (`client/src/components/diff-viewer/FileCard/FileCard.test.tsx:1`).
 
 ## Recurring Errors & Fixes
 
@@ -70,6 +71,11 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 ### 2026-11-28 — Conventions page (L02 homework)
 - Added `/repos/:repoId/conventions`: run / re-scan, candidate cards (rule, GitHub evidence link, confidence, accept / reject / edit), create-skill modal over accepted candidates only.
 - The skill draft is built on the server; the modal only edits it. Narrowing the selection is what makes several skills from one scan possible.
+
+### 2026-12-04 — Smart Diff (L03 homework)
+- Two `next dev` processes started from the same `client/` folder share one `.next` build folder: whichever recompiles last wins, including its inlined `NEXT_PUBLIC_API_BASE`. Symptom: the page on :3000 suddenly calls the other process's API port and the CSP blocks it. Run a second copy from a separate worktree, never from the same folder.
+- The shared diff viewer (`src/components/diff-viewer/`) reads only the `shell.diffViewer` messages and gets the finding card through `DiffFindingApi.renderFinding`; it must not import route-local components or a page's message namespace.
+- `DiffTab/helpers.ts → latestReviewFindings` mirrors the server's `_shared/latest-reviews.ts → pickLatestReviews`. The group counter comes from the server, the file dot and cards from the client copy, so the two must change together.
 
 ## Open Questions
 

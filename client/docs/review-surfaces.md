@@ -39,3 +39,33 @@ lists in `constants.ts` / `PRRow.tsx` — change them together.
 clickable. `SeverityCounters` (run body) always shows all three levels, including
 `0`, and filters the list on click. They count the same way but are separate
 components on purpose.
+
+## Files changed (Smart Diff)
+<!-- updated from: client/src/app/repos/[repoId]/pulls/[number]/_components/DiffTab, SmartDiffGroup, client/src/components/diff-viewer/ -->
+The PR page's **Files changed** tab (`DiffTab`) is the one surface that shows findings inside the
+diff. It groups files by role and renders the latest review's findings on their lines.
+
+| Data | Source |
+|---|---|
+| Groups, order, group counter | `useSmartDiff(prId)` → `GET /pulls/:id/smart-diff` (key `["smart-diff", prId]`) |
+| Finding cards, file dot | `usePrReviews(prId)` → `latestReviewFindings` (latest review of each agent; mirrors server `pickLatestReviews`) |
+
+```mermaid
+flowchart LR
+  DT[DiffTab] -->|groups| SG[SmartDiffGroup]
+  SG --> DV[DiffViewer]
+  DT -->|flat order / fallback| DV
+  DT -.->|DiffFindingApi.renderFinding| FC[FindingCard]
+  DV --> FCard[FileCard] --> CL[CodeLine]
+  CL -.->|calls renderFinding| FC
+```
+
+`DiffTab` renders `SmartDiffGroup`s (route-local) in Smart order, or one flat `DiffViewer` in
+Original order or when the route data is missing/incomplete. `DiffViewer`, `FileCard` and
+`CodeLine` are shared (`src/components/diff-viewer/`) and never import `app/**`: `DiffTab` passes
+`FindingCard` in as the `renderFinding` callback of `DiffFindingApi`, and the shared code only
+anchors each finding to its `RIGHT` line number (`findings.ts`).
+
+Empty groups are hidden; counters appear only after a review exists and only when above zero. The
+show/hide toggle defaults to visible when the PR has findings. Accept/Dismiss use
+`useFindingAction`. Full behaviour and decisions: [`../specs/smart-diff.md`](../specs/smart-diff.md).

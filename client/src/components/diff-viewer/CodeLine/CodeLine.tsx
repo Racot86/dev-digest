@@ -3,9 +3,13 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
+import { SEV } from "@devdigest/ui";
+import type { FindingRecord } from "@devdigest/shared";
 import { commentTargetFor, type CommentThread, type DiffCommentApi, cs } from "../comments";
 import { type Line } from "../helpers";
-import { s, lineRowFor, lineSignFor } from "../styles";
+import { LINE_LABEL_KEY, topSeverity, type DiffFindingApi } from "../findings";
+import { s, lineRowFor, lineSignFor, findingBarFor } from "../styles";
 import { CommentThreadView } from "../CommentThreadView";
 import { InlineComposer } from "../InlineComposer";
 
@@ -14,12 +18,18 @@ export function CodeLine({
   path,
   threads,
   commenting,
+  findings = [],
+  findingApi,
 }: {
   ln: Line;
   path: string;
   threads: CommentThread[];
   commenting?: DiffCommentApi;
+  /** Review findings anchored to this line. */
+  findings?: FindingRecord[];
+  findingApi?: DiffFindingApi;
 }) {
+  const t = useTranslations("shell");
   const [hover, setHover] = React.useState(false);
   const [composing, setComposing] = React.useState(false);
 
@@ -34,6 +44,7 @@ export function CodeLine({
   const sign = ln.kind === "add" ? "+" : ln.kind === "del" ? "−" : "";
   const target = commenting?.canComment ? commentTargetFor(ln) : null;
   const showAdd = hover && !!target && !composing;
+  const top = findings.length > 0 ? topSeverity(findings) : null;
 
   return (
     <div
@@ -41,7 +52,7 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={lineRowFor(ln.kind)}>
+      <div style={{ ...lineRowFor(ln.kind), ...(top ? findingBarFor(SEV[top].c) : null) }}>
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button
@@ -62,7 +73,16 @@ export function CodeLine({
         <span className="mono" style={s.lineText}>
           {ln.text || " "}
         </span>
+        {top && (
+          <span data-testid="finding-line-label" className="mono" style={{ ...s.lineLabel, color: SEV[top].c }}>
+            {t(`diffViewer.${LINE_LABEL_KEY[top]}`)}
+          </span>
+        )}
       </div>
+
+      {findingApi && findingApi.showFindings && findings.length > 0 && (
+        <div style={cs.thread}>{findings.map((f) => findingApi.renderFinding(f))}</div>
+      )}
 
       {commenting &&
         commenting.showComments &&

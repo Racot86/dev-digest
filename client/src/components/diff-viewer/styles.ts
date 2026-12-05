@@ -22,7 +22,7 @@ export const s = {
   filePath: {
     fontSize: 13,
     fontWeight: 500,
-    flex: 1,
+    flex: "0 1 auto",
     minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -57,6 +57,24 @@ export const s = {
     userSelect: "none",
     flexShrink: 0,
   } satisfies CSSProperties,
+  /** Pushes the stat/counters to the right, keeping the finding dot beside the path. */
+  headerSpacer: { flex: 1 } satisfies CSSProperties,
+  findingDot: {
+    width: 8,
+    height: 8,
+    borderRadius: "50%",
+    background: "var(--crit)",
+    flexShrink: 0,
+  } satisfies CSSProperties,
+  lineLabel: {
+    flexShrink: 0,
+    alignSelf: "center",
+    marginLeft: "auto",
+    padding: "0 12px",
+    fontSize: 11,
+    fontWeight: 600,
+    lineHeight: "16px",
+  } satisfies CSSProperties,
   lineText: {
     flex: 1,
     whiteSpace: "pre-wrap",
@@ -79,6 +97,11 @@ export function chevronFor(open: boolean): CSSProperties {
 export function lineRowFor(kind: Line["kind"]): CSSProperties {
   const background = kind === "add" ? "var(--code-add)" : kind === "del" ? "var(--code-del)" : "transparent";
   return { display: "flex", alignItems: "stretch", fontSize: 13, lineHeight: "20px", background };
+}
+
+/** Left bar (inset shadow, keeps the gutter width) marking a line with findings. */
+export function findingBarFor(colour: string): CSSProperties {
+  return { boxShadow: `inset 3px 0 0 ${colour}` };
 }
 
 /** Gutter sign colour per line kind. */
