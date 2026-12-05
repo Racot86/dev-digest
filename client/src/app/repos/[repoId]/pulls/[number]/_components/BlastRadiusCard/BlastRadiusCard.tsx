@@ -3,9 +3,11 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Card, Button, SectionLabel, Skeleton } from "@devdigest/ui";
-import { useBlastRadius } from "@/lib/hooks/blast";
+import { useQueryClient } from "@tanstack/react-query";
+import { isCurableDegraded, useBlastRadius, usePrHistory } from "@/lib/hooks/blast";
 import { useResyncRepoIntel } from "@/lib/hooks/repo-intel";
 import { BlastRadiusView } from "./BlastRadiusView";
+import { PriorPrsAccordion } from "./PriorPrsAccordion";
 import { BLAST_POLL_MAX_MS } from "./constants";
 import { s } from "./styles";
 
@@ -19,8 +21,12 @@ interface BlastRadiusCardProps {
 export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRadiusCardProps) {
   const t = useTranslations("blast");
   // After a re-sync, poll while the answer is still degraded — bounded by BLAST_POLL_MAX_MS.
+  const qc = useQueryClient();
   const [poll, setPoll] = React.useState(false);
+  // True once a re-sync was started; with the answer still degraded after polling ends, a message is shown.
+  const [resynced, setResynced] = React.useState(false);
   const { data, isLoading, isError, refetch } = useBlastRadius(prId, { poll });
+  const history = usePrHistory(prId, true);
   const resync = useResyncRepoIntel(repoId);
 
   React.useEffect(() => {
@@ -29,15 +35,17 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
     return () => clearTimeout(id);
   }, [poll]);
 
+  // Stop as soon as the answer is healthy or no re-index could cure its reason.
   React.useEffect(() => {
-    if (poll && data && data.degraded !== true) setPoll(false);
+    if (poll && data && !isCurableDegraded(data)) setPoll(false);
   }, [poll, data]);
 
   const onResync = () =>
     resync.mutate(undefined, {
       onSuccess: () => {
+        setResynced(true);
         setPoll(true);
-        void refetch();
+        void qc.invalidateQueries({ queryKey: ["blast"] });
       },
     });
 
@@ -68,6 +76,14 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
           onResync={onResync}
           resyncPending={resync.isPending || poll}
           resyncError={resync.isError}
+          stillDegraded={resynced && !poll && data.degraded === true}
+        />
+      )}
+      {!isLoading && !isError && data && (
+        <PriorPrsAccordion
+          items={history.isError ? [] : (history.data?.history ?? [])}
+          loading={history.isLoading}
+          repoFullName={repoFullName}
         />
       )}
     </Card>

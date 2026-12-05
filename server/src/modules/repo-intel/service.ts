@@ -208,6 +208,11 @@ export class RepoIntelService implements RepoIntel {
   // Reads.
   // -------------------------------------------------------------------------
 
+  /** Read-time caps for blast, exposed so features never import the constants. */
+  getBlastLimits(): { maxCallersPerSymbol: number; bfsDepth: number } {
+    return { maxCallersPerSymbol: MAX_CALLERS_PER_SYMBOL, bfsDepth: BFS_DEPTH };
+  }
+
   /**
    * Best-effort blast over `container.codeIndex` — a faithful port of
    * blast/service.ts mapped into the facade's `BlastResult` shape, then
@@ -272,13 +277,14 @@ export class RepoIntelService implements RepoIntel {
       for (const r of refs) {
         if (r.fromPath === sym.file) continue; // skip the decl's own file
         const callerName = enclosingSymbolName(allSymbols, r.fromPath, r.line);
-        const key = `${r.fromPath}|${callerName}|${sym.name}`;
+        const key = `${r.fromPath}|${callerName}|${sym.name}|${sym.file}`;
         if (callerSeen.has(key)) continue;
         callerSeen.add(key);
         callerRows.push({
           file: r.fromPath,
           symbol: callerName,
           viaSymbol: sym.name,
+          viaFile: sym.file,
           line: r.line,
           rank: 0, // ripgrep/degraded path has no persistent rank
         });
@@ -348,9 +354,26 @@ export class RepoIntelService implements RepoIntel {
       else declFilesByName.set(s.name, new Set([s.path]));
     }
 
-    // Resolved cross-file callers (minus self-file references).
+    // Resolved cross-file callers. A reference from the file that declares the
+    // symbol it resolved to (`decl_file`) is not a "caller"; when `decl_file` is
+    // unknown fall back to the name-level check.
     const resolved = await this.repo.getResolvedCallers(repoId, changedFiles, [...nameSet]);
-    const callerRows = resolved.filter((c) => !declFilesByName.get(c.toSymbol)?.has(c.fromPath));
+    const callerRows = resolved
+      .filter((c) =>
+        c.declFile
+          ? c.fromPath !== c.declFile
+          : !declFilesByName.get(c.toSymbol)?.has(c.fromPath),
+      )
+      // Full tie-break BEFORE dedup and the cap: the same callers survive on
+      // every call regardless of the order Postgres returns rows in.
+      .sort(
+        (a, b) =>
+          b.rank - a.rank ||
+          cmp(a.fromPath, b.fromPath) ||
+          a.line - b.line ||
+          cmp(a.toSymbol, b.toSymbol) ||
+          cmp(a.declFile ?? '', b.declFile ?? ''),
+      );
 
     // Enclosing caller symbol from the callers' persistent symbol rows.
     const allCallerFiles = [...new Set(callerRows.map((c) => c.fromPath))];
@@ -362,34 +385,31 @@ export class RepoIntelService implements RepoIntel {
       else symsByFile.set(s.path, [s]);
     }
 
-    const deduped: BlastCallerRow[] = [];
+    // Dedup keeps the first (= best-ranked, lowest line) row per caller; the cap
+    // is per declaration (symbol name + declaring file).
+    const callers: BlastCallerRow[] = [];
     const seenCaller = new Set<string>();
+    const perDecl = new Map<string, number>();
     for (const c of callerRows) {
       const enclosing =
         enclosingFromRows(symsByFile.get(c.fromPath) ?? [], c.line) ??
         c.fromPath.split('/').pop() ??
         c.fromPath;
-      const key = `${c.fromPath}|${enclosing}|${c.toSymbol}`;
+      const declKey = `${c.toSymbol}|${c.declFile ?? ''}`;
+      const key = `${c.fromPath}|${enclosing}|${declKey}`;
       if (seenCaller.has(key)) continue;
       seenCaller.add(key);
-      deduped.push({
+      const n = perDecl.get(declKey) ?? 0;
+      if (n >= MAX_CALLERS_PER_SYMBOL) continue;
+      perDecl.set(declKey, n + 1);
+      callers.push({
         file: c.fromPath,
         symbol: enclosing,
         viaSymbol: c.toSymbol,
+        ...(c.declFile ? { viaFile: c.declFile } : {}),
         line: c.line,
         rank: c.rank,
       });
-    }
-    deduped.sort((a, b) => b.rank - a.rank);
-
-    // Per-symbol cap (rank-desc order kept): MAX_CALLERS_PER_SYMBOL each.
-    const perSymbol = new Map<string, number>();
-    const callers: BlastCallerRow[] = [];
-    for (const c of deduped) {
-      const n = perSymbol.get(c.viaSymbol) ?? 0;
-      if (n >= MAX_CALLERS_PER_SYMBOL) continue;
-      perSymbol.set(c.viaSymbol, n + 1);
-      callers.push(c);
     }
     const callerFiles = [...new Set(callers.map((c) => c.file))];
 
@@ -755,6 +775,8 @@ function isJunkPath(path: string): boolean {
 }
 
 /** Enclosing top-level (bare-name) symbol for a line, from persistent rows. */
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 function enclosingFromRows(rows: FullSymbolRow[], line: number): string | null {
   const hit = rows
     .filter((s) => !s.name.includes('.') && (s.line ?? 0) <= line)

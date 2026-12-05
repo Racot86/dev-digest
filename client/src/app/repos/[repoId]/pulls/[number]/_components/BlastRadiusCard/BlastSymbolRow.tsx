@@ -28,8 +28,8 @@ export function BlastSymbolRow({ impact, repoFullName, headSha, defaultOpen = fa
         aria-label={t(open ? "collapse" : "expand", { symbol: impact.symbol })}
         onClick={() => setOpen((v) => !v)}
       >
-        <Chevron size={14} style={{ color: "var(--text-muted)", flexShrink: 0 }} aria-hidden="true" />
-        <Icon.Code size={14} style={{ color: "var(--text-muted)", flexShrink: 0 }} aria-hidden="true" />
+        <Chevron size={14} style={s.chevron} aria-hidden="true" />
+        <Icon.Code size={14} style={s.chevron} aria-hidden="true" />
         <span className="mono" style={s.symbolName}>{`${impact.symbol}()`}</span>
         {impact.file && <span className="mono" style={s.muted}>{t("declaredIn", { file: impact.file })}</span>}
         <span style={s.count}>{t("callerCount", { count: impact.callers.length })}</span>
@@ -38,7 +38,7 @@ export function BlastSymbolRow({ impact, repoFullName, headSha, defaultOpen = fa
       {open && (
         <div style={s.body}>
           {impact.callers.length > 0 && (
-            <ul style={{ ...s.list, gap: 3 }}>
+            <ul style={s.callerList}>
               {impact.callers.map((c) => {
                 const href = callerHref(repoFullName, headSha, c);
                 return (

@@ -24,24 +24,13 @@ export type CompactBlast = {
   unattributed_endpoints?: string[];
 };
 
-function statsOf(b: BlastRadius): BlastStats {
-  if (b.stats) return b.stats;
-  const endpoints = new Set([
-    ...b.downstream.flatMap((d) => d.endpoints_affected),
-    ...(b.unattributed_endpoints ?? []),
-  ]);
-  return {
-    symbols: b.changed_symbols.length,
-    callers: b.downstream.reduce((n, d) => n + d.callers.length, 0),
-    endpoints: endpoints.size,
-    crons: new Set(b.downstream.flatMap((d) => d.crons_affected)).size,
-  };
-}
+/** The server always sends `stats`; a missing one reads as zeros (no re-derivation here). */
+const ZERO_STATS: BlastStats = { symbols: 0, callers: 0, endpoints: 0, crons: 0 };
 
 export function compactBlast(b: BlastRadius): CompactBlast {
   const out: CompactBlast = {
     summary: b.summary,
-    stats: statsOf(b),
+    stats: b.stats ?? ZERO_STATS,
     degraded: b.degraded === true,
     symbols: b.downstream.map((d) => ({
       symbol: d.symbol,

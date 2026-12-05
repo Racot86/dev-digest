@@ -150,4 +150,32 @@ describe('toBlastRadius', () => {
     expect(out.downstream[0]!.callers).toHaveLength(MAX_CALLERS_PER_SYMBOL);
     expect(out.stats!.callers).toBe(MAX_CALLERS_PER_SYMBOL);
   });
+
+  it('groups per declaration when the same name is declared in two changed files', () => {
+    const c = (file: string, via: string, viaFile: string, line: number): BlastCallerRow => ({
+      ...caller(file, via, line, 5),
+      viaFile,
+    });
+    const out = map(
+      result({
+        changedSymbols: [sym('foo', 'src/a.ts'), sym('foo', 'src/b.ts')],
+        callers: [
+          c('src/b.ts', 'foo', 'src/a.ts', 1), // b calls a's foo: kept
+          c('src/a.ts', 'foo', 'src/a.ts', 2), // a calls its own foo: dropped
+          c('src/a.ts', 'foo', 'src/b.ts', 3), // a calls b's foo: kept
+          c('src/x.ts', 'foo', 'src/b.ts', 4),
+        ],
+      }),
+      { ...ctx, changedFiles: ['src/a.ts', 'src/b.ts'] },
+    );
+    expect(out.downstream.map((d) => [d.symbol, d.file, d.callers.map((x) => x.file)])).toEqual([
+      ['foo', 'src/b.ts', ['src/a.ts', 'src/x.ts']], // equal rank: more callers first
+      ['foo', 'src/a.ts', ['src/b.ts']],
+    ]);
+  });
+
+  it('prefers the service-derived index reason over the facade no_data', () => {
+    const out = map(result({ degraded: true, reason: 'no_data' }), { ...ctx, indexReason: 'index_failed' } as typeof ctx);
+    expect(out.reason).toBe('index_failed');
+  });
 });

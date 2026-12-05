@@ -55,7 +55,7 @@ describe("BlastRadiusView", () => {
     expect(screen.getByText("symbols")).toBeInTheDocument();
     expect(screen.getByText("cron")).toBeInTheDocument();
 
-    const toggles = screen.getAllByRole("button");
+    const toggles = screen.getAllByRole("button", { expanded: undefined }).filter((b) => b.hasAttribute("aria-expanded"));
     expect(toggles[0]).toHaveAttribute("aria-expanded", "true");
     expect(toggles[1]).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("fmt()")).toBeInTheDocument();
@@ -95,5 +95,53 @@ describe("BlastRadiusView", () => {
       </NextIntlClientProvider>,
     );
     expect(screen.getByRole("button", { name: "Re-syncing…" })).toBeDisabled();
+  });
+
+  it("switches between tree and graph views", () => {
+    renderView(DATA);
+    expect(screen.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "Blast radius graph" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    const graph = screen.getByRole("group", { name: "Blast radius graph" });
+    expect(graph).toBeInTheDocument();
+    expect(screen.queryByText("Up to 7 callers per symbol")).toBeInTheDocument();
+    // caller node is a GitHub link, labelled by function name, tooltip file:line
+    const link = within(graph).getByRole("link", { name: /list/ });
+    expect(link).toHaveAttribute("href", "https://github.com/o/r/blob/sha1/src/x.ts#L12");
+    expect(within(graph).getByText("src/x.ts:12")).toBeInTheDocument();
+    expect(within(graph).getAllByText("GET /api/items").length).toBeGreaterThan(0);
+    expect(within(graph).getAllByText("nightly-sync").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Tree" }));
+    expect(screen.queryByRole("group", { name: "Blast radius graph" })).not.toBeInTheDocument();
+  });
+
+  it("shows the graph empty text without downstream", () => {
+    renderView({ ...DATA, downstream: [] });
+    fireEvent.click(screen.getByRole("button", { name: "Graph" }));
+    expect(screen.getByText("No downstream callers to graph.")).toBeInTheDocument();
+  });
+
+  it("hides re-sync when it cannot help and explains a still-degraded answer", () => {
+    renderView({ ...DATA, degraded: true, reason: "no_changed_files" });
+    expect(screen.queryByRole("button", { name: "Re-sync index" })).not.toBeInTheDocument();
+    cleanup();
+
+    render(
+      <NextIntlClientProvider locale="en" messages={{ blast: messages }}>
+        <BlastRadiusView
+          data={{ ...DATA, degraded: true, reason: "index_partial" }}
+          repoFullName="o/r"
+          headSha="sha1"
+          onResync={vi.fn()}
+          resyncPending={false}
+          resyncError={false}
+          stillDegraded
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Re-sync index" })).toBeEnabled();
+    expect(screen.getByText(/Still incomplete after re-sync/)).toBeInTheDocument();
   });
 });

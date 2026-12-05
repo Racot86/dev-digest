@@ -140,6 +140,15 @@ export interface CommitFilesPayload {
   files: CommitFile[];
 }
 
+/** A merged pull request, as listed for "prior PRs touching these files". */
+export interface MergedPrMeta {
+  number: number;
+  title: string;
+  author: string;
+  /** ISO timestamp of the merge. */
+  merged_at: string;
+}
+
 export interface GitHubClient {
   listPullRequests(repo: RepoRef): Promise<PrMeta[]>;
   getPullRequest(repo: RepoRef, n: number): Promise<PrDetail>;
@@ -162,6 +171,10 @@ export interface GitHubClient {
   /** The open PR whose head is `branch`, if any (so re-publish reuses it). */
   findOpenPr(repo: RepoRef, branch: string): Promise<{ url: string } | null>;
   getIssue(repo: RepoRef, n: number): Promise<IssueMeta>;
+  /** Most recently MERGED PRs of the repo, newest merge first, at most `limit`. */
+  listMergedPullRequests(repo: RepoRef, limit: number): Promise<MergedPrMeta[]>;
+  /** Changed file paths of a PR (bounded; large PRs are truncated). */
+  listPullRequestFiles(repo: RepoRef, n: number): Promise<string[]>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
 }

@@ -21,11 +21,14 @@ const okResult = (line = 12): BlastResult => ({
 async function appWith(opts: {
   loader: BlastLoader;
   result?: BlastResult;
+  state?: { status: string; degradedReason?: string };
+  flagOn?: boolean;
   logStream?: { write: (s: string) => void };
 }) {
   const repoIntel = {
     getBlastRadius: vi.fn(async () => opts.result ?? okResult()),
-    getIndexState: vi.fn(async () => ({ status: 'full' })),
+    getIndexState: vi.fn(async () => opts.state ?? { status: 'full' }),
+    getBlastLimits: () => ({ maxCallersPerSymbol: MAX_CALLERS_PER_SYMBOL, bfsDepth: 2 }),
   };
   const app = Fastify(
     opts.logStream ? { logger: { level: 'info', stream: opts.logStream } } : {},
@@ -35,6 +38,7 @@ async function appWith(opts: {
   // No `llm` member: any model call would throw.
   app.decorate('container', {
     db: {},
+    config: { repoIntelEnabled: opts.flagOn ?? true },
     repoIntel,
     auth: {
       currentUser: async () => ({ id: 'u' }),
@@ -97,6 +101,36 @@ describe('GET /pulls/:id/blast', () => {
     expect(line).toBeDefined();
     expect(line).toContain('"source":"index"');
     expect(line).toContain('"callers":1');
+    await app.close();
+  });
+
+  it('derives the degraded reason from the index state / flag', async () => {
+    const degradedResult: BlastResult = {
+      changedSymbols: [],
+      callers: [],
+      impactedEndpoints: [],
+      degraded: true,
+      reason: 'no_data',
+    };
+    const reasonFor = async (o: { state?: { status: string; degradedReason?: string }; flagOn?: boolean }) => {
+      const { app } = await appWith({ loader: loaderOk(), result: degradedResult, ...o });
+      const body = BlastRadius.parse((await app.inject({ method: 'GET', url: URL })).json());
+      await app.close();
+      return body.reason;
+    };
+    expect(await reasonFor({ state: { status: 'failed' } })).toBe('index_failed');
+    expect(await reasonFor({ state: { status: 'degraded', degradedReason: 'repo_too_large' } })).toBe(
+      'repo_too_large',
+    );
+    expect(await reasonFor({ state: { status: 'degraded' } })).toBe('no_data');
+    expect(await reasonFor({ flagOn: false })).toBe('flag_off');
+  });
+
+  it('reports a partial index as degraded with index_partial', async () => {
+    const { app } = await appWith({ loader: loaderOk(), state: { status: 'partial' } });
+    const body = BlastRadius.parse((await app.inject({ method: 'GET', url: URL })).json());
+    expect(body.degraded).toBe(true);
+    expect(body.reason).toBe('index_partial');
     await app.close();
   });
 });

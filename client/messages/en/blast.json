@@ -29,13 +29,24 @@
     "crons": "{count, plural, one {cron} other {crons}}"
   },
   "view": {
-    "tree": "tree",
-    "graph": "graph"
+    "tree": "Tree",
+    "graph": "Graph"
   },
   "callerCount": "{count, plural, one {# caller} other {# callers}}",
   "noDownstream": "{count, plural, one {# changed symbol} other {# changed symbols}}, no downstream callers found.",
   "graph": {
     "empty": "No downstream callers to graph.",
-    "ariaLabel": "Blast radius graph"
+    "ariaLabel": "Blast radius graph",
+    "moreInTree": "+{count} more in tree view"
+  },
+  "viewLabel": "View",
+  "resyncStillDegraded": "Still incomplete after re-sync — try again later.",
+  "prior": {
+    "title": "Prior PRs touching these files",
+    "loading": "…",
+    "empty": "No prior PRs found.",
+    "mergedOn": "merged {date}",
+    "by": "by {author}",
+    "filesOverlap": "Overlapping files"
   }
 }

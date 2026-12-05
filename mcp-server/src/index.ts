@@ -5,7 +5,7 @@
  * Responsibilities:
  *  1. Build the McpServer instance.
  *  2. Construct the HTTP client from config.
- *  3. Wire application-core functions (resolve, findings, run-review) into each
+ *  3. Wire application-core functions (resolve, findings, run-review, blast) into each
  *     tool's deps and register all 5 tools.
  *  4. Connect the StdioServerTransport — exactly once.
  *
