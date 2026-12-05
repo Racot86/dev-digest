@@ -1,16 +1,39 @@
 {
+  "title": "Blast radius",
+  "loading": "Reading the repo index…",
+  "error": "Could not load the blast radius.",
+  "retry": "Retry",
+  "degradedBadge": "Index incomplete",
+  "reason": {
+    "flag_off": "Index is turned off",
+    "index_failed": "Indexing failed",
+    "index_partial": "Index is partial",
+    "repo_too_large": "Repo too large to index",
+    "no_data": "Repo not indexed yet",
+    "no_changed_files": "PR files not loaded yet"
+  },
+  "resync": "Re-sync index",
+  "resyncing": "Re-syncing…",
+  "resyncFailed": "Re-sync failed",
+  "endpoints": "Endpoints",
+  "crons": "Cron jobs",
+  "unattributed": "Endpoints (not tied to a symbol)",
+  "declaredIn": "in {file}",
+  "limitNote": "Up to {max} callers per symbol",
+  "expand": "Show callers of {symbol}",
+  "collapse": "Hide callers of {symbol}",
   "stat": {
-    "symbols": "symbols",
-    "callers": "callers",
-    "endpoints": "endpoints",
-    "crons": "cron/jobs"
+    "symbols": "{count, plural, one {symbol} other {symbols}}",
+    "callers": "{count, plural, one {caller} other {callers}}",
+    "endpoints": "{count, plural, one {endpoint} other {endpoints}}",
+    "crons": "{count, plural, one {cron} other {crons}}"
   },
   "view": {
     "tree": "tree",
     "graph": "graph"
   },
-  "callerCount": "{count} callers",
-  "noDownstream": "{count} changed symbol(s), no downstream callers found.",
+  "callerCount": "{count, plural, one {# caller} other {# callers}}",
+  "noDownstream": "{count, plural, one {# changed symbol} other {# changed symbols}}, no downstream callers found.",
   "graph": {
     "empty": "No downstream callers to graph.",
     "ariaLabel": "Blast radius graph"

@@ -1,41 +1,43 @@
 /**
- * devdigest_get_blast_radius — STUB tool.
+ * devdigest_get_blast_radius — read-only tool.
  *
- * Accepted inputs are intentionally ignored. The handler never throws and
- * makes no HTTP calls. Returns a well-formed non-error result so the calling
- * agent treats the stub as a known limitation rather than a failure.
+ * Resolves (repo, pr#) to a pull id and returns the same blast-radius map the
+ * PR page shows (GET /pulls/:id/blast), compacted. Order is the server's.
+ * A degraded answer is NOT an error: it is returned with `degraded` + `reason`.
+ *
+ * Layer: presentation/transport — I/O via `client`, id resolution and shaping
+ * via injected application-core functions.
  */
 
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { toolOk } from '../format.js';
-
-// ---------------------------------------------------------------------------
-// Input schema — fields are accepted but ignored (STUB)
-// ---------------------------------------------------------------------------
+import { ApiError, type DevDigestClient } from '../http/client.js';
+import type { resolvePullId as ResolvePullIdFn } from '../core/resolve.js';
+import type { compactBlast as CompactBlastFn } from '../core/blast.js';
+import { toolOk, toolError } from '../format.js';
 
 const inputSchema = {
   repo: z
     .string()
-    .optional()
-    .describe("(Accepted but ignored — stub.) Repository as 'owner/name'."),
-  pr: z
-    .number()
-    .int()
-    .optional()
-    .describe('(Accepted but ignored — stub.) Pull request number.'),
+    .describe("Repository as 'owner/name' (or bare name if unambiguous)."),
+  pr: z.number().int().positive().describe('Pull request number, e.g. 42.'),
 };
 
-// ---------------------------------------------------------------------------
-// Registration
-// ---------------------------------------------------------------------------
+export type GetBlastRadiusDeps = {
+  resolvePullId: typeof ResolvePullIdFn;
+  compactBlast: typeof CompactBlastFn;
+};
 
-export function registerGetBlastRadius(server: McpServer): void {
+export function registerGetBlastRadius(
+  server: McpServer,
+  client: DevDigestClient,
+  deps: GetBlastRadiusDeps,
+): void {
   server.registerTool(
     'devdigest_get_blast_radius',
     {
       description:
-        "STUB — not yet implemented. Intended to map which files and symbols a PR's changes affect. Returns a placeholder, not real data. Do not rely on its output and do not block your report on it — note the limitation and continue.",
+        "Map what a PR's changed symbols can affect: callers (file:line), HTTP endpoints and cron jobs, from the repo index. Call before judging the risk of a change or when a finding claims wider impact.",
       inputSchema,
       annotations: {
         readOnlyHint: true,
@@ -44,13 +46,25 @@ export function registerGetBlastRadius(server: McpServer): void {
         openWorldHint: true,
       },
     },
-    // Handler: no I/O, never throws — returns a fixed non-error payload
-    (_args) => {
-      return toolOk({
-        status: 'not_implemented',
-        message:
-          'Blast radius not yet available — proceed without it, note the limitation.',
-      });
+    async ({ repo, pr }) => {
+      try {
+        const resolved = await deps.resolvePullId(client, repo, pr);
+        if ('error' in resolved) {
+          return toolError(resolved.error);
+        }
+        const blast = await client.getBlastRadius(resolved.pullId);
+        return toolOk(deps.compactBlast(blast));
+      } catch (err) {
+        if (err instanceof ApiError) {
+          return toolError(
+            `DevDigest API error (HTTP ${err.status}) from ${err.url}. Ensure the API is running (./scripts/dev.sh) and the PR exists.`,
+          );
+        }
+        const message = err instanceof Error ? err.message : String(err);
+        return toolError(
+          `DevDigest API error: ${message}. Ensure the API is running at http://localhost:3001 (run ./scripts/dev.sh).`,
+        );
+      }
     },
   );
 }
