@@ -774,9 +774,10 @@ function isJunkPath(path: string): boolean {
   return JUNK_PATH_PATTERNS.some((p) => lower.includes(p));
 }
 
-/** Enclosing top-level (bare-name) symbol for a line, from persistent rows. */
+/** Plain code-unit string order (locale-independent, deterministic). */
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Enclosing top-level (bare-name) symbol for a line, from persistent rows. */
 function enclosingFromRows(rows: FullSymbolRow[], line: number): string | null {
   const hit = rows
     .filter((s) => !s.name.includes('.') && (s.line ?? 0) <= line)

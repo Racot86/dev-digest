@@ -35,6 +35,7 @@ describe("blast helpers", () => {
   it("only offers re-sync when a re-index can help", () => {
     expect(canResync("no_changed_files")).toBe(false);
     expect(canResync("flag_off")).toBe(false);
+    expect(canResync("repo_too_large")).toBe(false);
     expect(canResync("index_partial")).toBe(true);
     expect(canResync(undefined)).toBe(true);
   });

@@ -26,6 +26,9 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
   // True once a re-sync was started; with the answer still degraded after polling ends, a message is shown.
   const [resynced, setResynced] = React.useState(false);
   const { data, isLoading, isError, refetch } = useBlastRadius(prId, { poll });
+  // Polling is over once the answer is healthy or no re-index could cure its reason —
+  // derived from the data (the hook's refetchInterval applies the same rule).
+  const polling = poll && isCurableDegraded(data);
   const history = usePrHistory(prId, true);
   const resync = useResyncRepoIntel(repoId);
 
@@ -35,17 +38,13 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
     return () => clearTimeout(id);
   }, [poll]);
 
-  // Stop as soon as the answer is healthy or no re-index could cure its reason.
-  React.useEffect(() => {
-    if (poll && data && !isCurableDegraded(data)) setPoll(false);
-  }, [poll, data]);
-
   const onResync = () =>
     resync.mutate(undefined, {
       onSuccess: () => {
         setResynced(true);
         setPoll(true);
         void qc.invalidateQueries({ queryKey: ["blast"] });
+        void qc.invalidateQueries({ queryKey: ["pr-history", prId] });
       },
     });
 
@@ -74,9 +73,9 @@ export function BlastRadiusCard({ prId, repoId, repoFullName, headSha }: BlastRa
           repoFullName={repoFullName}
           headSha={headSha}
           onResync={onResync}
-          resyncPending={resync.isPending || poll}
+          resyncPending={resync.isPending || polling}
           resyncError={resync.isError}
-          stillDegraded={resynced && !poll && data.degraded === true}
+          stillDegraded={resynced && !polling && data.degraded === true}
         />
       )}
       {!isLoading && !isError && data && (

@@ -1,3 +1,4 @@
+import { BLAST_UNCURABLE_REASONS } from "@/lib/hooks/blast";
 import type { BlastCaller, BlastDegradedReason, BlastRadius, BlastStats } from "@devdigest/shared";
 import type blastMessages from "../../../../../../../../messages/en/blast.json";
 import { githubBlobUrl } from "@/lib/github-urls";
@@ -52,5 +53,5 @@ export function reasonKey(reason: BlastDegradedReason | undefined) {
 
 /** A re-sync button only makes sense when re-indexing can change the answer. */
 export function canResync(reason: BlastDegradedReason | undefined): boolean {
-  return reason !== "no_changed_files" && reason !== "flag_off";
+  return !(reason && BLAST_UNCURABLE_REASONS.includes(reason));
 }

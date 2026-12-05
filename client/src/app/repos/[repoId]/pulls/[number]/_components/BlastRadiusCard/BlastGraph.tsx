@@ -65,8 +65,9 @@ export function BlastGraph({ data, repoFullName, headSha }: BlastGraphProps) {
         >
           <g aria-hidden="true">
             {layout.edges.map((e) => {
-              const a = byId.get(e.from)!;
-              const b = byId.get(e.to)!;
+              const a = byId.get(e.from);
+              const b = byId.get(e.to);
+              if (!a || !b) return null;
               const x1 = a.x + a.w;
               const y1 = a.y + a.h / 2;
               const x2 = b.x;

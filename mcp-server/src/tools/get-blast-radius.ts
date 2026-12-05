@@ -19,6 +19,9 @@ import { toolOk, toolError } from '../format.js';
 const inputSchema = {
   repo: z
     .string()
+    .trim()
+    .min(1)
+    .max(200)
     .describe("Repository as 'owner/name' (or bare name if unambiguous)."),
   pr: z.number().int().positive().describe('Pull request number, e.g. 42.'),
 };

@@ -22,6 +22,8 @@ export type CompactBlast = {
     crons: string[];
   }>;
   unattributed_endpoints?: string[];
+  /** Next step for the caller when the answer cannot be computed yet. */
+  hint?: string;
 };
 
 /** The server always sends `stats`; a missing one reads as zeros (no re-derivation here). */
@@ -41,6 +43,9 @@ export function compactBlast(b: BlastRadius): CompactBlast {
     })),
   };
   if (b.reason !== undefined) out.reason = b.reason;
+  if (b.reason === 'no_changed_files') {
+    out.hint = 'DevDigest has no changed files for this PR yet: open or sync the PR in DevDigest first, then call again.';
+  }
   if (b.limits !== undefined) out.limits = b.limits;
   if (b.unattributed_endpoints && b.unattributed_endpoints.length > 0) {
     out.unattributed_endpoints = b.unattributed_endpoints;

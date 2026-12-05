@@ -6,3 +6,6 @@ export const HISTORY_MAX_ITEMS = 5;
 export const HISTORY_CACHE_TTL_MS = 10 * 60 * 1000;
 /** Upper bound of cached answers (oldest evicted first). */
 export const HISTORY_CACHE_MAX_ENTRIES = 200;
+
+/** Parallel GitHub "files of PR" calls while scanning history. */
+export const HISTORY_FETCH_CONCURRENCY = 4;

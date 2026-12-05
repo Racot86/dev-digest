@@ -4,6 +4,7 @@ import { NotFoundError } from '../../platform/errors.js';
 import {
   HISTORY_CACHE_MAX_ENTRIES,
   HISTORY_CACHE_TTL_MS,
+  HISTORY_FETCH_CONCURRENCY,
   HISTORY_MAX_ITEMS,
   HISTORY_SCAN_LIMIT,
 } from './constants.js';
@@ -47,6 +48,8 @@ export class BlastService {
   private readonly loadHistory;
   private readonly now: () => number;
   private readonly historyCache = new Map<string, { at: number; value: PrHistory }>();
+  /** One GitHub scan per key at a time: concurrent requests share it. */
+  private readonly historyInFlight = new Map<string, Promise<PrHistory>>();
 
   constructor(
     private readonly container: BlastServiceContainer,
@@ -103,18 +106,37 @@ export class BlastService {
     if (!inputs) throw new NotFoundError('Pull request not found');
     if (inputs.changedFiles.length === 0) return { history: [] };
 
-    const key = `${inputs.repoId}:${inputs.headSha}`;
+    const key = `${inputs.repoId}:${inputs.prNumber}:${inputs.headSha}`;
     const hit = this.historyCache.get(key);
     if (hit && this.now() - hit.at < HISTORY_CACHE_TTL_MS) return hit.value;
 
+    const pending = this.historyInFlight.get(key);
+    if (pending) return pending;
+    const run = this.scanHistory(inputs, key, prId, log).finally(() => this.historyInFlight.delete(key));
+    this.historyInFlight.set(key, run);
+    return run;
+  }
+
+  private async scanHistory(
+    inputs: HistoryInputs,
+    key: string,
+    prId: string,
+    log: BlastLogger,
+  ): Promise<PrHistory> {
     try {
       const gh = await this.container.github();
       // +1: the current PR may be among the merged ones and is excluded below.
       const merged = await gh.listMergedPullRequests(inputs.repo, HISTORY_SCAN_LIMIT + 1);
       const scan = merged.filter((p) => p.number !== inputs.prNumber).slice(0, HISTORY_SCAN_LIMIT);
-      const candidates: HistoryCandidate[] = await Promise.all(
-        scan.map(async (pr) => ({ pr, files: await gh.listPullRequestFiles(inputs.repo, pr.number) })),
-      );
+      // Bounded fan-out; one failing PR-files call drops that PR, not the whole answer.
+      const candidates: HistoryCandidate[] = [];
+      for (let i = 0; i < scan.length; i += HISTORY_FETCH_CONCURRENCY) {
+        const batch = scan.slice(i, i + HISTORY_FETCH_CONCURRENCY);
+        const settled = await Promise.allSettled(
+          batch.map(async (pr) => ({ pr, files: await gh.listPullRequestFiles(inputs.repo, pr.number) })),
+        );
+        for (const r of settled) if (r.status === 'fulfilled') candidates.push(r.value);
+      }
       const value: PrHistory = {
         history: buildHistory(inputs.changedFiles, candidates, HISTORY_MAX_ITEMS),
       };
