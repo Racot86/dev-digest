@@ -28,6 +28,9 @@ const rows: Array<[string, SmartDiffRole]> = [
   ['server/src/modules/index.ts', 'wiring'],
   ['vitest.config.ts', 'wiring'],
   ['client/tsconfig.json', 'wiring'],
+  // own decision: the manifest is configuration, not behaviour
+  ['server/package.json', 'wiring'],
+  ['package.json', 'wiring'],
   ['.eslintrc.cjs', 'wiring'],
   ['server/.env.example', 'wiring'],
   ['docker-compose.yml', 'wiring'],

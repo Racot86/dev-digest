@@ -75,6 +75,9 @@ export const ROLE_RULES: readonly RoleRule[] = [
       { glob: 'index.ts', re: /(^|\/)index\.ts$/ },
       { glob: 'index.js', re: /(^|\/)index\.js$/ },
       { glob: '*.config.*', re: /(^|\/)[^/]*\.config\.[^/]*$/ },
+      // Own decision (not in the starter list): the manifest declares dependencies
+      // and scripts, it holds no behaviour, so it reads as wiring rather than core.
+      { glob: 'package.json', re: /(^|\/)package\.json$/ },
       { glob: 'tsconfig*.json', re: /(^|\/)tsconfig[^/]*\.json$/ },
       { glob: '.eslintrc*', re: /(^|\/)\.eslintrc[^/]*$/ },
       { glob: '.env*', re: /(^|\/)\.env[^/]*$/ },

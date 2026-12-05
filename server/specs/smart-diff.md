@@ -30,13 +30,14 @@ Glob reading: `**/x` matches at any depth; a glob **without** `**/` (`dist/**`, 
 |---|---|---|
 | 1 | boilerplate | `*.lock`, `pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`, `dist/**`, `build/**`, `**/__snapshots__/**`, `*.snap`, `*.generated.*`, `*.min.js` |
 | 2 | tests | `**/*.test.ts(x)`, `**/*.it.test.ts`, `**/*.spec.ts`, `**/test/**`, `**/tests/**`, `**/__tests__/**`, `e2e/**` |
-| 3 | wiring | `index.ts`, `index.js`, `*.config.*`, `tsconfig*.json`, `.eslintrc*`, `.env*`, `docker-compose*.yml`, `.github/**`, `.claude/**` |
+| 3 | wiring | `index.ts`, `index.js`, `*.config.*`, `package.json`, `tsconfig*.json`, `.eslintrc*`, `.env*`, `docker-compose*.yml`, `.github/**`, `.claude/**` |
 | 4 | docs | `**/*.md`, `docs/**`, `README*`, `CHANGELOG*`, `LICENSE` |
 | 5 | core | fallback |
 
 Contested cases, settled by rule order (and pinned in tests):
 - `__tests__/__snapshots__/x.snap` → **boilerplate** (rule 1 beats `__tests__` in rule 2).
 - `.claude/skills/security/SKILL.md` → **wiring** (`.claude/**` in rule 3 beats `*.md` in rule 4).
+- `package.json` → **wiring** — own addition to the starter patterns: the manifest declares dependencies and scripts and holds no behaviour, so it should not sit next to business logic in core.
 - `e2e/README.md` → **tests** (`e2e/**` in rule 2 beats `*.md`; a conscious default).
 
 Changing "root-anchored" to "any depth" is a one-line edit in `constants.ts` plus the affected test rows.
