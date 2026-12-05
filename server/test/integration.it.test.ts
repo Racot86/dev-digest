@@ -131,6 +131,73 @@ d('Testcontainers: DB-backed routes via app.inject', () => {
     await app.close();
   });
 
+  it('GET /repos/:id/pulls rolls up per-severity findings of the latest review of each agent', async () => {
+    const config = loadConfig({ ...process.env, NODE_ENV: 'test' } as NodeJS.ProcessEnv);
+    const app = await buildApp({
+      config,
+      db: pg.handle.db,
+      overrides: { git: new MockGitClient(), github: new MockGitHubClient() },
+    });
+    const repoId = (await app.inject({ method: 'GET', url: '/repos' })).json()[0]!.id;
+    const before = (await app.inject({ method: 'GET', url: `/repos/${repoId}/pulls` })).json();
+    const pr = before[0]!;
+    type F = { severity: string };
+    const tally = (fs: F[] | null | undefined, sev: string) =>
+      (fs ?? []).filter((f) => f.severity === sev).length;
+    const baseCrit = tally(pr.findings, 'CRITICAL');
+    const baseWarn = tally(pr.findings, 'WARNING');
+    const baseSugg = tally(pr.findings, 'SUGGESTION');
+
+    // Add a fresh review by an agent that has not reviewed this PR yet. FINDINGS
+    // = the latest review of EACH agent (pulls/aggregates.ts), so a new agent
+    // adds to the list while the other agents' latest reviews stay. We assert on
+    // the DELTA so the test is robust to whatever the seed already attached.
+    const db = pg.handle.db;
+    const ws = (await db.select().from(t.workspaces).limit(1))[0]!;
+    const reviewed = new Set(
+      (await db.select().from(t.reviews).where(eq(t.reviews.prId, pr.id))).map((r) => r.agentId),
+    );
+    const agent = (await db.select().from(t.agents)).find((a) => !reviewed.has(a.id));
+    if (!agent) throw new Error('seed must leave an agent that has not reviewed the first PR');
+    const [review] = await db
+      .insert(t.reviews)
+      .values({ workspaceId: ws.id, prId: pr.id, agentId: agent.id, kind: 'review', score: 42 })
+      .returning();
+    const mk = (severity: string, i: number) => ({
+      reviewId: review!.id,
+      file: 'src/a.ts',
+      startLine: i,
+      endLine: i,
+      severity,
+      category: 'bug',
+      title: `f${i}`,
+      rationale: 'r',
+      confidence: 0.9,
+    });
+    await db
+      .insert(t.findings)
+      .values([
+        mk('CRITICAL', 1),
+        mk('CRITICAL', 2),
+        mk('WARNING', 3),
+        mk('SUGGESTION', 4),
+        mk('SUGGESTION', 5),
+        mk('SUGGESTION', 6),
+      ]);
+
+    const after = (await app.inject({ method: 'GET', url: `/repos/${repoId}/pulls` })).json();
+    const updated = after.find((p: { id: string }) => p.id === pr.id)!;
+    // Delta over baseline == the review we just inserted (2 CRITICAL, 1 WARNING,
+    // 3 SUGGESTION); the latest review now drives the score ring too. Findings
+    // are returned as records (chips derive counts client-side).
+    expect(tally(updated.findings, 'CRITICAL') - baseCrit).toBe(2);
+    expect(tally(updated.findings, 'WARNING') - baseWarn).toBe(1);
+    expect(tally(updated.findings, 'SUGGESTION') - baseSugg).toBe(3);
+    expect(updated.findings.find((f: { title: string }) => f.title === 'f1')).toBeTruthy();
+    expect(updated.score).toBe(42);
+    await app.close();
+  });
+
   it('POST /repos/:id/poll syncs PR list and does NOT trigger a review', async () => {
     const config = loadConfig({ ...process.env, NODE_ENV: 'test' } as NodeJS.ProcessEnv);
     const app = await buildApp({

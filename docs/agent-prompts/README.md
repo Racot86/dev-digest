@@ -9,6 +9,10 @@ in the DB). The canonical, reviewable copies live next to this file:
 - [`general-reviewer.md`](./general-reviewer.md)
 - [`security-reviewer.md`](./security-reviewer.md)
 - [`performance-reviewer.md`](./performance-reviewer.md)
+- [`api-contract-reviewer/prompt.md`](./api-contract-reviewer/prompt.md) — plus its four skills in
+  [`api-contract-reviewer/skills/`](./api-contract-reviewer/skills/) (`breaking-change`, `response-schema`,
+  `semver-discipline`, `deprecation-policy`). The skills live in the DB (`skills` table) and are linked
+  to the agent; these files are the reviewable originals.
 
 > The DB is the source of truth at run time. These files are the human-readable
 > originals — when you change a prompt, edit the file here **and** push it to the

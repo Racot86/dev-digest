@@ -15,12 +15,46 @@
       "body": "Scan the repo to surface house-rules — naming, error handling, structure — each backed by evidence you can turn into a Skill.",
       "cta": "Run extraction"
     },
-    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files"
+    "candidateCount": "{count, plural, one {# candidate} other {# candidates}} · grounded against sampled files",
+    "stats": "{sampled, plural, one {# file} other {# files}} sampled by code · {proposed} proposed by the model · {grounded} kept · {ungrounded} dropped without evidence · {duplicate} dropped as duplicates",
+    "decided": "{accepted} accepted · {rejected} rejected",
+    "createSkill": "Create skill from {count, plural, one {# accepted convention} other {# accepted conventions}}",
+    "createSkillDisabled": "Accept at least one convention to create a skill",
+    "skillCreated": "Skill “{name}” created",
+    "openSkill": "Open in Skills",
+    "updateFailed": "Could not update the convention"
   },
   "card": {
     "confidence": "Confidence",
     "accepted": "Accepted",
     "accepting": "Accepting…",
-    "acceptAsSkill": "Accept as Skill"
+    "acceptAsSkill": "Accept as Skill",
+    "rejected": "Rejected",
+    "accept": "Accept",
+    "reject": "Reject",
+    "undo": "Undo",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "ruleLabel": "Convention rule",
+    "evidence": "Evidence",
+    "openOnGithub": "Open {path} on GitHub"
+  },
+  "modal": {
+    "title": "Create skill from conventions",
+    "subtitle": "Only accepted conventions are included. Edit anything before saving.",
+    "include": "Conventions in this skill",
+    "name": "Name",
+    "description": "Description",
+    "descriptionHint": "The description is the skill’s interface: say when to use it, in the imperative.",
+    "body": "Skill body (Markdown)",
+    "rebuild": "Rebuild draft from selection",
+    "building": "Building draft…",
+    "draftFailed": "Could not build the draft",
+    "saveFailed": "Could not create the skill",
+    "meta": "Saved as type convention · source extracted",
+    "cancel": "Cancel",
+    "create": "Create skill",
+    "creating": "Creating…"
   }
 }

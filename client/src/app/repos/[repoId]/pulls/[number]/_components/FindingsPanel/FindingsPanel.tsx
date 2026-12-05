@@ -63,9 +63,12 @@ export function FindingsPanel({
     if (handledTargetRef.current === targetFindingId) return;
     const idx = shown.findIndex((f) => f.id === targetFindingId);
     if (idx < 0) return; // not loaded yet (or filtered out) — retry on the next change
-    handledTargetRef.current = targetFindingId;
     setFocusIdx(idx);
+    // Mark the target handled only once the scroll has run: the cleanup below
+    // cancels the timer, so marking it earlier would let a re-run of this effect
+    // inside the 60 ms (React StrictMode on mount) skip the scroll for good.
     const id = window.setTimeout(() => {
+      handledTargetRef.current = targetFindingId;
       document
         .querySelector(`[data-finding-id="${CSS.escape(targetFindingId)}"]`)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
