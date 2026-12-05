@@ -1,10 +1,12 @@
-/* SkillCard — type badge, source label, enabled toggle, delete. */
+/* SkillCard — type badge, source label, version, linked agents, enabled toggle, delete. */
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Icon, Badge, Toggle } from "@devdigest/ui";
 import type { Skill } from "@devdigest/shared";
 import { useDeleteSkill } from "../../../../lib/hooks/skills";
+import { ConfirmModal } from "@/components/ConfirmModal";
 
 const SOURCE_LABEL: Record<string, string> = {
   manual: "Manual",
@@ -24,7 +26,9 @@ export function SkillCard({
   onClick?: () => void;
   onToggle?: (enabled: boolean) => void;
 }) {
+  const t = useTranslations("skills.card");
   const del = useDeleteSkill();
+  const [confirming, setConfirming] = React.useState(false);
   return (
     <div
       onClick={onClick}
@@ -60,12 +64,11 @@ export function SkillCard({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            if (window.confirm(`Delete skill "${skill.name}"? This cannot be undone.`))
-              del.mutate(skill.id);
+            setConfirming(true);
           }}
           disabled={del.isPending}
-          title="Delete skill"
-          aria-label="Delete skill"
+          title={t("delete")}
+          aria-label={t("delete")}
           style={{
             background: "none",
             border: "none",
@@ -102,12 +105,33 @@ export function SkillCard({
         <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
           ✎ {SOURCE_LABEL[skill.source] ?? skill.source}
         </span>
+        <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+          {t("version", { version: skill.version })}
+        </span>
+        {skill.agent_count != null && (
+          <Badge color="var(--text-secondary)" icon="Cpu">
+            {t("agentCount", { count: skill.agent_count })}
+          </Badge>
+        )}
         {skill.source !== "manual" && (
           <Badge color="var(--warning-text)" icon="AlertTriangle" style={{ fontSize: 10 }}>
             needs vetting
           </Badge>
         )}
       </div>
+      {confirming && (
+        <ConfirmModal
+          title={t("deleteTitle")}
+          body={t("deleteBody", { name: skill.name })}
+          confirmLabel={t("deleteConfirm")}
+          cancelLabel={t("cancel")}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            del.mutate(skill.id);
+          }}
+        />
+      )}
     </div>
   );
 }

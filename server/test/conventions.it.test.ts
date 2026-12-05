@@ -189,6 +189,10 @@ d('Conventions Extractor (Testcontainers pg, mock LLM)', () => {
     expect(link.statusCode).toBeLessThan(300);
     const links = (await app.inject({ method: 'GET', url: `/agents/${agents[0]!.id}/skills` })).json() as { skill_id: string }[];
     expect(links.map((l) => l.skill_id)).toContain(skill.id);
+    // the skills list reports how many agents each skill is linked to
+    const listed = (await app.inject({ method: 'GET', url: '/skills' })).json() as Skill[];
+    expect(listed.find((x) => x.id === skill.id)?.agent_count).toBe(1);
+    expect(listed.filter((x) => x.id !== skill.id).every((x) => typeof x.agent_count === 'number')).toBe(true);
     await app.close();
   });
 
