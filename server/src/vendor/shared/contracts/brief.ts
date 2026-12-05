@@ -33,13 +33,48 @@ export const DownstreamImpact = z.object({
   callers: z.array(BlastCaller),
   endpoints_affected: z.array(z.string()),
   crons_affected: z.array(z.string()),
+  /** Declaring file of `symbol` (first one if the name is declared in several changed files). */
+  file: z.string().optional(),
+  /** Max file_rank of this symbol's callers; 0 on the degraded path. Drives ordering. */
+  rank: z.number().optional(),
 });
 export type DownstreamImpact = z.infer<typeof DownstreamImpact>;
+
+export const BlastDegradedReason = z.enum([
+  'flag_off',
+  'index_failed',
+  'index_partial',
+  'repo_too_large',
+  'no_data',
+  'no_changed_files',
+]);
+export type BlastDegradedReason = z.infer<typeof BlastDegradedReason>;
+
+export const BlastStats = z.object({
+  symbols: z.number().int().nonnegative(),
+  callers: z.number().int().nonnegative(),
+  endpoints: z.number().int().nonnegative(),
+  crons: z.number().int().nonnegative(),
+});
+export type BlastStats = z.infer<typeof BlastStats>;
+
+export const BlastLimits = z.object({
+  max_callers_per_symbol: z.number().int().positive(),
+  bfs_depth: z.number().int().positive(),
+});
+export type BlastLimits = z.infer<typeof BlastLimits>;
 
 export const BlastRadius = z.object({
   changed_symbols: z.array(ChangedSymbol),
   downstream: z.array(DownstreamImpact),
   summary: z.string(),
+  // --- additive (L04), all optional so existing PrBrief payloads still parse ---
+  stats: BlastStats.optional(),
+  limits: BlastLimits.optional(),
+  degraded: z.boolean().optional(),
+  reason: BlastDegradedReason.optional(),
+  /** Endpoints found on the degraded path that cannot be tied to one symbol. */
+  unattributed_endpoints: z.array(z.string()).optional(),
 });
 export type BlastRadius = z.infer<typeof BlastRadius>;
 
