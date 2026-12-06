@@ -1,7 +1,7 @@
 ---
 name: security-reviewer
 description: Read-only security reviewer. Use proactively after implementation, in parallel with architecture-reviewer and plan-verifier, to audit a diff or file set for exploitable vulnerabilities — tenant isolation, secrets exposure, SSRF, path traversal, prompt injection, XSS, missing input validation. Reports findings with an exploit scenario and a fix; never edits.
-model: opus
+model: sonnet
 tools: Read, Glob, Grep, Bash
 skills:
   - security                    # OWASP Top 10:2025 checklist

@@ -113,6 +113,19 @@ export class SkillsService {
   }
 
   /**
+   * Persist an ordered list of repo-relative markdown paths on a skill.
+   * Does NOT bump version, snapshot body, or reset threat_level (AC-14).
+   */
+  async setAttachedDocs(
+    workspaceId: string,
+    id: string,
+    paths: string[],
+  ): Promise<Skill | undefined> {
+    const row = await this.repo.setAttachedDocs(workspaceId, id, paths);
+    return row ? toSkillDto(row) : undefined;
+  }
+
+  /**
    * Restore a skill to a previous body version. Returns undefined when the skill
    * or the requested version doesn't exist in this workspace.
    */

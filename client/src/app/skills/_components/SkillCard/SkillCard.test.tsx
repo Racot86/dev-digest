@@ -26,6 +26,7 @@ const SKILL: Skill = {
   version: 3,
   evidence_files: null,
   agent_count: 2,
+  attached_doc_paths: [],
 };
 
 function renderCard(ui: React.ReactElement) {
