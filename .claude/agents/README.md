@@ -7,27 +7,52 @@ trigger rules ("Use proactively when…").
 
 | Agent | Model | Role | Writes code? |
 |-------|-------|------|--------------|
+| [`brainstorm`](./brainstorm.md) | opus | Read-only ideation — 2–4 grounded options, a recommendation and a scope cut, before planning | No |
 | [`researcher`](./researcher.md) | sonnet | Read-only research (project + internet), strict structured output | No |
 | [`planner`](./planner.md) | opus | Read-only architect — produces a structured Development Plan | No (only the plan file) |
 | [`implementer`](./implementer.md) | sonnet | Implements ONE task from a plan (backend or UI), self-verifies | Yes |
 | [`test-writer`](./test-writer.md) | sonnet | Writes unit + integration tests (backend + reviewer-core), self-verifies | Yes |
 | [`architecture-reviewer`](./architecture-reviewer.md) | opus | Read-only structural/architecture review of a diff or file set | No |
 | [`plan-verifier`](./plan-verifier.md) | opus | Read-only requirements-completion / traceability check | No |
+| [`security-reviewer`](./security-reviewer.md) | opus | Read-only security review of a diff (tenant isolation, secrets, SSRF, path traversal, prompt injection, XSS) | No |
 | [`doc-writer`](./doc-writer.md) | sonnet | Writes documentation (Diátaxis + Mermaid), knows where docs belong | Yes |
 
 ## Intended workflow
 
 ```
 you / main session
-   └─ planner (opus, read-only) → docs/plans/<feature>.md
-         (phased tasks with Type · Skills · Owned paths · Depends-on · Acceptance)
-         └─ N× implementer (sonnet, parallel) — one task each, inside its Owned paths
-               └─ pr-self-review (existing skill) — final gate before push
+   └─ brainstorm (opus, read-only) — options + recommendation + scope        [idea]
+         └─ planner (opus, read-only) → docs/plans/<feature>.md               [plan]
+               │   (researcher answers lookups for any step)
+               └─ N× implementer (sonnet, parallel) — one task each            [build]
+                     └─ test-writer (tests) · doc-writer (docs)
+                           └─ architecture-reviewer ∥ plan-verifier ∥ security-reviewer   [verify]
+                                 └─ pr-self-review (existing skill) — final gate before push
 ```
+
+Nine roles cover the path from idea to security check: `brainstorm`, `researcher`, `planner`,
+`implementer`, `test-writer`, `doc-writer`, `architecture-reviewer`, `plan-verifier`,
+`security-reviewer`. The three reviewers are read-only and run in parallel on the same diff, each
+with its own mandate (structure, completeness, exploitability), so their findings do not overlap.
 
 The pipeline mirrors Claude Code's recommended **Explore → Plan → Implement → Commit** loop: the
 planner runs read-only during Plan, the implementers run during Implement, and review stays a
 separate fresh-context step.
+
+---
+
+## `brainstorm`
+
+**What it does.** The step before planning. Takes a vague or open-ended request, reads the relevant
+package guides and existing code, and returns 2–4 genuinely different options with what each
+touches, its size, pros and risks, then recommends one and draws the in/out scope the planner
+starts from. Read-only (`Read, Glob, Grep, WebSearch, WebFetch`) and never writes a plan file, so
+the decision stays with the user and the plan stays with the planner.
+
+**Based on:**
+
+- **Explore before planning** (Explore → Plan → Implement) — [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices)
+- **Single-responsibility, read-only subagents** — [Claude Code subagents docs](https://code.claude.com/docs/en/sub-agents)
 
 ---
 
@@ -173,6 +198,26 @@ states this agent's mandate is completeness and traceability only.
 - **LLM behavioral failure modes (hallucination, rubber-stamping)** — [LLM behavioral failure modes (ceaksan.com)](https://ceaksan.com/en/llm-behavioral-failure-modes)
 - **What AI verification still misses** — [AI coding agents can verify some of their work — here's what they still miss (dev.to)](https://dev.to/moonrunnerkc/ai-coding-agents-can-verify-some-of-their-work-now-heres-what-they-still-miss-58mc)
 - **Requirements traceability matrix structure** — [How to create a traceability matrix (Perforce)](https://www.perforce.com/blog/alm/how-create-traceability-matrix)
+
+---
+
+## `security-reviewer`
+
+**What it does.** A read-only security auditor (`Read, Glob, Grep, Bash` — Bash only for `git diff`,
+`grep` and existing tests). Runs in parallel with `architecture-reviewer` and `plan-verifier`. It
+knows the guards DevDigest already has (`public-fetch.ts` against SSRF, `readContainedFile` against
+path escape, `local-only.ts` against DNS rebinding, the secrets adapter, `workspace_id` scoping) and
+flags changes that skip or bypass them. Every finding carries an exploit scenario; a pattern without
+a reachable path is at most LOW. Never prints secret values.
+
+**Scope.** Exploitability only. Layering belongs to `architecture-reviewer`, completeness to
+`plan-verifier`.
+
+**Based on:**
+
+- **OWASP Top 10:2025** — the project's `security` skill
+- **Parallel specialised reviewers** — [9 Parallel AI Agents That Review My Code (HAMY)](https://hamy.xyz/blog/2026-02_code-reviews-claude-subagents)
+- **Agentic code review patterns** — [Agentic Code Review (Addy Osmani)](https://addyosmani.com/blog/agentic-code-review/)
 
 ---
 

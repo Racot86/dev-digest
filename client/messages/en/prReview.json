@@ -141,6 +141,17 @@
     "recomputeAriaLabel": "Recompute PR intent",
     "inScopeLabel": "In scope",
     "outOfScopeLabel": "Out of scope",
-    "error": "Could not load intent. Click Recompute to try again."
+    "error": "Could not load intent. Click Recompute to try again.",
+    "missingContext": {
+      "label": "Context incomplete",
+      "hint": "The PR links to references that could not be loaded, so this intent was built without them.",
+      "reason": {
+        "not_found": "not found",
+        "fetch_failed": "failed to load",
+        "unavailable": "no access (GitHub token or URL fetching is off)",
+        "blocked": "path not allowed",
+        "over_budget": "skipped: context size limit"
+      }
+    }
   }
 }

@@ -4,7 +4,8 @@
  * Onion layer: application layer — orchestrates repo + adapters; no SQL here.
  * - Loads PR + repo via ReviewRepository (no new repo class).
  * - Loads UnifiedDiff via loadDiff (falls back to pr_files reconstruction).
- * - Resolves linked issue + reference set via references.ts.
+ * - Resolves linked issue + reference set via references.ts; references that
+ *   cannot be read are stored as `missing_context` (the intent is incomplete).
  * - Resolves feature model via resolveFeatureModel (review_intent slot).
  * - Calls classifyIntent (classifier.ts).
  * - Upserts result via repo.upsertIntent.
@@ -109,7 +110,7 @@ export class IntentService {
 
     // 7. Parse references from the PR body + resolve them best-effort.
     const parsedRefs = parseReferences(pull.body, repoRef);
-    const references = await resolveReferences(parsedRefs, {
+    const { resolved: references, unresolved } = await resolveReferences(parsedRefs, {
       repoRef,
       git: this.container.git,
       github,
@@ -131,6 +132,7 @@ export class IntentService {
           url: parsedRefs.filter((r) => r.kind === 'url').length,
         },
         resolved: references.map((r) => ({ kind: r.kind, source: r.source })),
+        unresolved,
       },
       `intent: parsed ${parsedRefs.length} reference(s) from PR body, resolved ${references.length}`,
     );
@@ -177,14 +179,21 @@ export class IntentService {
       body: pull.body,
       issue,
       references,
+      missing: unresolved,
       diff,
       llm,
       model,
       logger: this.logger,
     });
 
-    // 11. Persist + return.
-    await this.repo.upsertIntent(prId, intent);
-    return { ...intent, pr_id: prId };
+    // 11. Mark missing context: references the PR links to but that could not be
+    //     read. Set here from the resolver's report, never by the model.
+    const full: Intent = unresolved.length > 0
+      ? { ...intent, missing_context: unresolved.map(({ source, reason }) => ({ source, reason })) }
+      : intent;
+
+    // 12. Persist + return.
+    await this.repo.upsertIntent(prId, full);
+    return { ...full, pr_id: prId };
   }
 }
