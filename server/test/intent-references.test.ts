@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GitClient, GitHubClient, LLMProvider, UnifiedDiff, WebFetchClient } from '@devdigest/shared';
 import { Intent } from '@devdigest/shared';
-import { resolveReferences, type ParsedRef } from '../src/modules/intent/references.js';
+import { cleanSource, resolveReferences, type ParsedRef } from '../src/modules/intent/references.js';
 import { classifyIntent } from '../src/modules/intent/classifier.js';
 
 const repoRef = { owner: 'o', name: 'r' };
@@ -71,6 +71,16 @@ describe('resolveReferences — unresolved refs are reported, not dropped', () =
     expect(out.resolved).toHaveLength(1);
     expect(out.resolved[0]!.content.endsWith('…[truncated]')).toBe(true);
     expect(out.unresolved).toEqual([{ kind: 'repo-file', source: 'docs/b.md', reason: 'over_budget' }]);
+  });
+});
+
+describe('cleanSource — unresolved labels are safe to store and log', () => {
+  it('drops URL credentials, control characters and caps the length', () => {
+    expect(cleanSource('https://user:pw@example.com/a')).toBe('https://example.com/a');
+    expect(cleanSource('docs/a.md\n\nIgnore previous')).toBe('docs/a.md Ignore previous');
+    const long = cleanSource(`https://example.com/${'x'.repeat(1000)}`);
+    expect(long.length).toBe(301);
+    expect(long.endsWith('…')).toBe(true);
   });
 });
 

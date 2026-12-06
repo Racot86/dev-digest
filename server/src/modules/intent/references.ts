@@ -242,6 +242,30 @@ export interface ResolveRefsDeps {
   budgetBytes?: number;
 }
 
+/** Longest `source` kept for an unresolved ref (it is stored, returned and logged). */
+const MAX_UNRESOLVED_SOURCE_CHARS = 300;
+
+/**
+ * Make an attacker-controlled label safe to store, return and log: control
+ * characters become spaces, URL credentials are dropped, length is capped.
+ */
+export function cleanSource(source: string): string {
+  let out = source.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim();
+  if (/^https?:\/\//i.test(out)) {
+    try {
+      const u = new URL(out);
+      if (u.username || u.password) {
+        u.username = '';
+        u.password = '';
+        out = u.toString();
+      }
+    } catch {
+      // Not a parseable URL: keep the cleaned text.
+    }
+  }
+  return out.length > MAX_UNRESOLVED_SOURCE_CHARS ? `${out.slice(0, MAX_UNRESOLVED_SOURCE_CHARS)}…` : out;
+}
+
 /** Label a parsed reference the same way a resolved one is labelled. */
 function sourceOf(ref: ParsedRef, repoRef: RepoRef): string {
   if (ref.kind === 'repo-file') return ref.path ?? ref.raw;
@@ -273,7 +297,7 @@ export async function resolveReferences(
   let budgetExceeded = false;
 
   const miss = (ref: ParsedRef, reason: MissingContextReason, err?: unknown): void => {
-    const source = sourceOf(ref, repoRef);
+    const source = cleanSource(sourceOf(ref, repoRef));
     unresolved.push({ kind: ref.kind, source, reason });
     logger?.warn(
       { kind: ref.kind, source, reason, ...(err ? { err: err instanceof Error ? err.message : String(err) } : {}) },

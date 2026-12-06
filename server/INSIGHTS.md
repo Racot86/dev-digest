@@ -43,6 +43,8 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 
 - **2026-11-29** — Every API route answering 500 with "Failed query: select … from \"users\"" right after start means Postgres is not reachable (cause `ECONNREFUSED`), not a schema problem: Docker Desktop was not running, so the `devdigest-postgres` container was down. Start Docker; the container comes back and the API recovers without a restart. Evidence: `server/src/modules/_shared/context.ts`, `docker-compose.yml`.
 
+- **2026-12-06** — After editing server files, `pnpm dev` (`tsx watch`) can log `listen EADDRINUSE 127.0.0.1:3001` and the API keeps answering with the OLD code: graceful shutdown waits for in-flight requests and open SSE streams (`app.close()` in `server/src/server.ts:13-26`), so the new process starts before the old one has released the port, and tsx does not retry. Symptom: a fix "doesn't work" live while tests pass. Check the dev log for `EADDRINUSE`; fix by stopping `tsx watch`, killing the process still listening on :3001 (`lsof -nP -iTCP:3001 -sTCP:LISTEN`) and starting `pnpm dev` again.
+
 ## Session Notes
 
 ### 2026-11-28 — first reviewer runs on demo PR #4 (L01 homework)
