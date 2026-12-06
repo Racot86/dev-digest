@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Card, SectionLabel, Button, Skeleton } from "@devdigest/ui";
 import { Icon } from "@devdigest/ui";
 import { useIntent, useRecomputeIntent } from "@/lib/hooks/intent";
+import { MissingContextNote } from "./MissingContextNote";
 
 interface IntentCardProps {
   prId: string | number;
@@ -64,6 +65,9 @@ export function IntentCard({ prId }: IntentCardProps) {
           >
             {data.intent}
           </p>
+
+          {/* References the PR links to that could not be loaded */}
+          <MissingContextNote items={data.missing_context ?? []} />
 
           {/* In-scope list */}
           {data.in_scope.length > 0 && (

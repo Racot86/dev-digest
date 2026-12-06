@@ -14,8 +14,14 @@
 import type { LLMProvider, UnifiedDiff } from '@devdigest/shared';
 import { Intent } from '@devdigest/shared';
 import { wrapUntrusted } from '../../platform/prompt.js';
-import type { ResolvedReference } from './references.js';
+import type { ResolvedReference, UnresolvedReference } from './references.js';
 import type { Logger } from '../reviews/run-executor.js';
+
+/**
+ * What the model fills in. `missing_context` is NOT asked of the model: the
+ * service sets it from the resolver's report, so it cannot be invented.
+ */
+const ModelIntent = Intent.omit({ missing_context: true });
 
 // ---------- Token estimate helper ------------------------------------------
 
@@ -50,15 +56,17 @@ function hunkHeader(hunk: {
  *   - PR body
  *   - ## Linked issue
  *   - ## Referenced plans/specs
+ *   - ## Linked references that could not be loaded
  */
 function buildUserMessage(opts: {
   title: string;
   body: string | null;
   issue?: { title: string; body: string | null } | null;
   references?: ResolvedReference[];
+  missing?: UnresolvedReference[];
   diff: UnifiedDiff;
 }): string {
-  const { title, body, issue, references = [], diff } = opts;
+  const { title, body, issue, references = [], missing = [], diff } = opts;
 
   const parts: string[] = [];
 
@@ -87,6 +95,15 @@ function buildUserMessage(opts: {
       .map((ref) => wrapUntrusted(`spec:${ref.source}`, ref.content))
       .join('\n\n');
     parts.push(`## Referenced plans/specs\n${refBlocks}`);
+  }
+
+  // Optional: references the PR links to but that could not be loaded. Named so
+  // the model knows the context is incomplete instead of guessing their content.
+  if (missing.length > 0) {
+    const lines = missing.map((m) => `- ${m.source} (${m.reason})`).join('\n');
+    parts.push(
+      `## Linked references that could not be loaded\n${wrapUntrusted('missing-references', lines)}\nTheir content is unknown: do not guess it. Base the intent on the inputs above.`,
+    );
   }
 
   // Always: changed files with hunk headers (NO added/removed code body lines)
@@ -133,6 +150,8 @@ export interface ClassifyIntentOpts {
   body: string | null;
   issue?: { title: string; body: string | null } | null;
   references?: ResolvedReference[];
+  /** Linked references that could not be read; listed in the prompt as missing context. */
+  missing?: UnresolvedReference[];
   diff: UnifiedDiff;
   llm: LLMProvider;
   model: string;
@@ -154,10 +173,10 @@ export interface ClassifyIntentResult {
  * @returns Structured intent + token-savings metrics.
  */
 export async function classifyIntent(opts: ClassifyIntentOpts): Promise<ClassifyIntentResult> {
-  const { title, body, issue, references = [], diff, llm, model, logger } = opts;
+  const { title, body, issue, references = [], missing = [], diff, llm, model, logger } = opts;
 
   // Build the user message (header-only: no diff body lines).
-  const userMessage = buildUserMessage({ title, body, issue, references, diff });
+  const userMessage = buildUserMessage({ title, body, issue, references, missing, diff });
 
   // Token-savings metrics (heuristic: chars / 4).
   const fullDiffTokens = estimateTokens(diff.raw);
@@ -181,6 +200,7 @@ export async function classifyIntent(opts: ClassifyIntentOpts): Promise<Classify
         hasIssue: Boolean(issue),
         referenceCount: references.length,
         referenceSources: references.map((r) => r.source),
+        missingReferences: missing.map((m) => `${m.source} (${m.reason})`),
         fileCount: diff.files.length,
       },
       promptChars: userMessage.length,
@@ -192,7 +212,7 @@ export async function classifyIntent(opts: ClassifyIntentOpts): Promise<Classify
   // Call the LLM with structured output.
   const result = await llm.completeStructured({
     model,
-    schema: Intent,
+    schema: ModelIntent,
     schemaName: 'Intent',
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },

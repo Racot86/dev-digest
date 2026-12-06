@@ -6,8 +6,9 @@
  *
  * Onion layer: application helper (no SQL, no HTTP clients — ports injected).
  * Security: path-traversal guard on repo-file refs; SSRF guard delegated to WebFetchClient.
+ * Refs that cannot be read are returned as `unresolved` (with a reason), never dropped silently.
  */
-import type { GitClient, GitHubClient, WebFetchClient, RepoRef } from '@devdigest/shared';
+import type { GitClient, GitHubClient, MissingContextReason, WebFetchClient, RepoRef } from '@devdigest/shared';
 import type { Logger } from '../reviews/run-executor.js';
 
 // ---- Types ---------------------------------------------------------------
@@ -37,6 +38,19 @@ export interface ResolvedReference {
   /** Human-readable source label (path, issue URL, or URL). */
   source: string;
   content: string;
+}
+
+/** A reference the PR links to that could NOT be read — the intent is built without it. */
+export interface UnresolvedReference {
+  kind: ParsedRefKind;
+  /** Same label format as `ResolvedReference.source`. */
+  source: string;
+  reason: MissingContextReason;
+}
+
+export interface ResolveReferencesResult {
+  resolved: ResolvedReference[];
+  unresolved: UnresolvedReference[];
 }
 
 // ---- Constants ------------------------------------------------------------
@@ -228,26 +242,50 @@ export interface ResolveRefsDeps {
   budgetBytes?: number;
 }
 
+/** Label a parsed reference the same way a resolved one is labelled. */
+function sourceOf(ref: ParsedRef, repoRef: RepoRef): string {
+  if (ref.kind === 'repo-file') return ref.path ?? ref.raw;
+  if (ref.kind === 'url') return ref.url ?? ref.raw;
+  const owner = ref.targetOwner ?? repoRef.owner;
+  const name = ref.targetRepo ?? repoRef.name;
+  return ref.issueNumber != null ? `https://github.com/${owner}/${name}/issues/${ref.issueNumber}` : ref.raw;
+}
+
 /**
  * Resolve parsed references to their content, best-effort.
  *
- * - Each fetch is wrapped in try/catch → errors skip that ref silently.
+ * - A reference that cannot be read (missing, fetch error, no client, rejected
+ *   path, budget spent) is NOT dropped silently: it is returned in `unresolved`
+ *   with a reason and logged, so the intent can say its context is incomplete.
  * - Content accumulates up to `budgetBytes`; the item that exceeds it is truncated
- *   with `\n…[truncated]` and logged; further refs are skipped.
+ *   with `\n…[truncated]` and logged; further refs are reported as `over_budget`.
  * - Never throws out of this function.
  */
 export async function resolveReferences(
   refs: ParsedRef[],
   deps: ResolveRefsDeps,
-): Promise<ResolvedReference[]> {
+): Promise<ResolveReferencesResult> {
   const { repoRef, git, github, webFetch, logger, budgetBytes = DEFAULT_BUDGET_BYTES } = deps;
 
   const resolved: ResolvedReference[] = [];
+  const unresolved: UnresolvedReference[] = [];
   let accumulatedBytes = 0;
   let budgetExceeded = false;
 
+  const miss = (ref: ParsedRef, reason: MissingContextReason, err?: unknown): void => {
+    const source = sourceOf(ref, repoRef);
+    unresolved.push({ kind: ref.kind, source, reason });
+    logger?.warn(
+      { kind: ref.kind, source, reason, ...(err ? { err: err instanceof Error ? err.message : String(err) } : {}) },
+      `intent:references could not load ${ref.kind}: ${source} (${reason})`,
+    );
+  };
+
   for (const ref of refs) {
-    if (budgetExceeded) break;
+    if (budgetExceeded) {
+      miss(ref, 'over_budget');
+      continue;
+    }
 
     try {
       let content: string | null = null;
@@ -256,21 +294,23 @@ export async function resolveReferences(
       if (ref.kind === 'repo-file') {
         const path = ref.path!;
         // Re-validate path before reading — second security gate.
-        if (!reValidateDocPath(path)) continue;
+        if (!reValidateDocPath(path)) {
+          miss(ref, 'blocked');
+          continue;
+        }
         content = await git.readFile(repoRef, path);
         source = path;
       } else if (ref.kind === 'github') {
-        if (!github) continue;
+        if (!github) {
+          miss(ref, 'unavailable');
+          continue;
+        }
         const n = ref.issueNumber!;
         const targetRef: RepoRef =
           ref.targetOwner && ref.targetRepo
             ? { owner: ref.targetOwner, name: ref.targetRepo }
             : repoRef;
-        const issueUrl =
-          ref.targetOwner && ref.targetRepo
-            ? `https://github.com/${ref.targetOwner}/${ref.targetRepo}/issues/${n}`
-            : `https://github.com/${repoRef.owner}/${repoRef.name}/issues/${n}`;
-        source = issueUrl;
+        source = sourceOf(ref, repoRef);
         let issue: { title: string; body?: string | null } | null = null;
         try {
           issue = await github.getIssue(targetRef, n);
@@ -279,28 +319,36 @@ export async function resolveReferences(
           try {
             const pr = await github.getPullRequest(targetRef, n);
             issue = { title: pr.title, body: pr.body };
-          } catch {
+          } catch (err) {
+            miss(ref, 'fetch_failed', err);
             continue;
           }
         }
         content = `${issue.title}\n\n${issue.body ?? ''}`.trim();
       } else if (ref.kind === 'url') {
-        if (!webFetch) continue;
+        if (!webFetch) {
+          miss(ref, 'unavailable');
+          continue;
+        }
         const url = ref.url!;
         source = url;
         content = await webFetch.fetch(url);
       }
 
-      if (content === null || content === undefined) continue;
+      if (content === null || content === undefined) {
+        miss(ref, 'not_found');
+        continue;
+      }
 
       const contentBytes = Buffer.byteLength(content, 'utf8');
 
       if (accumulatedBytes + contentBytes > budgetBytes) {
         // Truncate to fit remaining budget.
         const remainingBytes = budgetBytes - accumulatedBytes;
+        budgetExceeded = true;
         if (remainingBytes <= 0) {
-          budgetExceeded = true;
-          break;
+          miss(ref, 'over_budget');
+          continue;
         }
         const truncated = content.slice(0, remainingBytes) + '\n…[truncated]';
         logger?.info(
@@ -313,8 +361,7 @@ export async function resolveReferences(
         );
         resolved.push({ kind: ref.kind, source, content: truncated });
         accumulatedBytes = budgetBytes; // mark budget as consumed
-        budgetExceeded = true;
-        break;
+        continue;
       }
 
       logger?.info(
@@ -323,10 +370,10 @@ export async function resolveReferences(
       );
       accumulatedBytes += contentBytes;
       resolved.push({ kind: ref.kind, source, content });
-    } catch {
-      // Best-effort: skip this ref silently on any error.
+    } catch (err) {
+      miss(ref, 'fetch_failed', err);
     }
   }
 
-  return resolved;
+  return { resolved, unresolved };
 }

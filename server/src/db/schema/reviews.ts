@@ -3,6 +3,7 @@ import { pgTable, uuid, text, integer, jsonb, timestamp, doublePrecision } from 
 import { now } from './_shared';
 import { workspaces } from './core';
 import { pullRequests } from './pulls';
+import type { MissingContext } from '@devdigest/shared';
 
 // ============================================================ Review & findings
 
@@ -52,6 +53,11 @@ export const prIntent = pgTable('pr_intent', {
   intent: text('intent').notNull(),
   inScope: jsonb('in_scope').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   outOfScope: jsonb('out_of_scope').$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  /** Linked references that could not be loaded when the intent was computed. */
+  missingContext: jsonb('missing_context')
+    .$type<MissingContext[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
 });
 
 export const prBrief = pgTable('pr_brief', {
