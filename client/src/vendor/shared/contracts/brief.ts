@@ -6,10 +6,28 @@ import { z } from 'zod';
  */
 
 // ---- Intent ----
+/** Why a reference linked from the PR could not be read into the intent. */
+export const MissingContextReason = z.enum([
+  'not_found', // file / issue does not exist
+  'fetch_failed', // request or read errored
+  'unavailable', // no GitHub token, or external URL fetching is off
+  'blocked', // path rejected by the security re-check
+  'over_budget', // skipped: reference byte budget already spent
+]);
+export type MissingContextReason = z.infer<typeof MissingContextReason>;
+
+export const MissingContext = z.object({
+  source: z.string(),
+  reason: MissingContextReason,
+});
+export type MissingContext = z.infer<typeof MissingContext>;
+
 export const Intent = z.object({
   intent: z.string(),
   in_scope: z.array(z.string()),
   out_of_scope: z.array(z.string()),
+  /** Linked references that could not be loaded — the intent was built without them. */
+  missing_context: z.array(MissingContext).optional(),
 });
 export type Intent = z.infer<typeof Intent>;
 
