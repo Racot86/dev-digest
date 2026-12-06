@@ -57,4 +57,11 @@ describe("FindingCard (smoke, both themes)", () => {
     fireEvent.click(screen.getByText("Dismiss"));
     expect(onAction).toHaveBeenCalledWith("dismiss");
   });
+
+  it("compact: a collapsed card hides the file:line row, expanding reveals it", () => {
+    renderWithIntl(<FindingCard f={FINDING} compact onAction={() => {}} />);
+    expect(screen.queryByText("src/config.ts:11")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Hardcoded Stripe secret key"));
+    expect(screen.getByText("src/config.ts:11")).toBeInTheDocument();
+  });
 });

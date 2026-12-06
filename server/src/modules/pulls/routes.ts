@@ -9,7 +9,8 @@ import { IdParams } from '../_shared/schemas.js';
 import { AppError, NotFoundError } from '../../platform/errors.js';
 import { deriveReviewStatus } from './status.js';
 import { findingRowToDto } from '../reviews/helpers.js';
-import { pickLatestReviews, sumCostByPr } from './aggregates.js';
+import { sumCostByPr } from './aggregates.js';
+import { pickLatestReviews } from '../_shared/latest-reviews.js';
 
 /**
  * F1 — pulls module. PR import via Octokit (list + per-PR detail).
