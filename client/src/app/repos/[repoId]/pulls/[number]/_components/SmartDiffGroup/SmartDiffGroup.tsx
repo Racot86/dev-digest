@@ -6,10 +6,13 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
-import { DiffViewer, type DiffCommentApi, type DiffFindingApi } from "@/components/diff-viewer";
+import { DiffViewer, type DiffCommentApi, type DiffFindingApi, type DiffTarget } from "@/components/diff-viewer";
 import { COLLAPSED_BY_DEFAULT, ROLE_DESC_KEY, ROLE_LABEL_KEY } from "../DiffTab/constants";
 import type { DiffGroupView } from "../DiffTab/helpers";
 import { s } from "./styles";
+
+/** Approx. height of the sticky group header a scrolled-to file must clear. */
+const GROUP_HEADER_OFFSET = 48;
 
 interface SmartDiffGroupProps {
   group: DiffGroupView;
@@ -19,11 +22,18 @@ interface SmartDiffGroupProps {
   stickyTop: number;
   commenting?: DiffCommentApi;
   findings?: DiffFindingApi;
+  /** Deep-link target; the group holding it opens even if collapsed by default. */
+  target?: DiffTarget | null;
 }
 
-export function SmartDiffGroup({ group, reviewed, stickyTop, commenting, findings }: SmartDiffGroupProps) {
+export function SmartDiffGroup({ group, reviewed, stickyTop, commenting, findings, target }: SmartDiffGroupProps) {
   const t = useTranslations("prReview.smartDiff");
-  const [open, setOpen] = React.useState(!COLLAPSED_BY_DEFAULT.has(group.role));
+  const targetPath = target?.file;
+  const holdsTarget = !!targetPath && group.files.some((f) => f.path === targetPath);
+  const [open, setOpen] = React.useState(!COLLAPSED_BY_DEFAULT.has(group.role) || holdsTarget);
+  React.useEffect(() => {
+    if (holdsTarget) setOpen(true);
+  }, [holdsTarget, targetPath]);
   const showCounter = reviewed && group.filesWithFindings > 0;
 
   return (
@@ -52,7 +62,15 @@ export function SmartDiffGroup({ group, reviewed, stickyTop, commenting, finding
         )}
         <span style={s.count}>{t("filesCount", { count: group.files.length })}</span>
       </button>
-      {open && <DiffViewer files={group.files} commenting={commenting} findings={findings} />}
+      {open && (
+        <DiffViewer
+          files={group.files}
+          commenting={commenting}
+          findings={findings}
+          target={target}
+          scrollMarginTop={stickyTop + GROUP_HEADER_OFFSET}
+        />
+      )}
     </div>
   );
 }

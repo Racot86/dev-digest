@@ -45,15 +45,24 @@ export function FileCard({
   file,
   commenting,
   findings,
+  forceOpen = false,
+  scrollMarginTop,
 }: {
   file: PrFile;
   commenting?: DiffCommentApi;
   findings?: DiffFindingApi;
+  /** Deep-link target: stay expanded even for large files that auto-collapse. */
+  forceOpen?: boolean;
+  /** Offset so a scrolled-to header clears the sticky headers above it. */
+  scrollMarginTop?: number;
 }) {
   const t = useTranslations("shell");
   const [open, setOpen] = React.useState(
-    (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
+    forceOpen || (file.additions ?? 0) + (file.deletions ?? 0) <= AUTO_EXPAND_MAX_LINES
   );
+  React.useEffect(() => {
+    if (forceOpen) setOpen(true);
+  }, [forceOpen]);
   const lines = React.useMemo(() => parsePatch(file.patch), [file.patch]);
 
   // Group this file's comments into threads, then split into ones we can anchor
@@ -87,7 +96,7 @@ export function FileCard({
     : 0;
 
   return (
-    <div style={s.fileCard}>
+    <div data-diff-file={file.path} style={{ ...s.fileCard, scrollMarginTop }}>
       <div onClick={() => setOpen((o) => !o)} style={s.fileHeader}>
         <Icon.ChevronRight size={13} style={chevronFor(open)} />
         <Icon.FileText size={14} style={s.fileIcon} />

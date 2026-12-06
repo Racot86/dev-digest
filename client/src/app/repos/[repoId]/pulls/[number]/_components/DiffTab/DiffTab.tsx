@@ -5,7 +5,7 @@
 import React from "react";
 import { useTranslations } from "next-intl";
 import { SectionLabel, Button } from "@devdigest/ui";
-import { DiffViewer, type DiffCommentApi, type DiffFindingApi } from "@/components/diff-viewer";
+import { DiffViewer, type DiffCommentApi, type DiffFindingApi, type DiffTarget } from "@/components/diff-viewer";
 import {
   usePrComments,
   useCreatePrComment,
@@ -19,6 +19,7 @@ import { FindingCard } from "../FindingCard";
 import { SmartDiffGroup } from "../SmartDiffGroup";
 import { OrderToggle, type DiffOrder } from "./OrderToggle";
 import { groupFiles, hasReview, latestReviewFindings } from "./helpers";
+import { useDiffTarget } from "./useDiffTarget";
 import { s } from "./styles";
 
 interface DiffTabProps {
@@ -29,6 +30,8 @@ interface DiffTabProps {
   canComment?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Deep link (?file=&line=): expand this file and scroll to it. */
+  target?: DiffTarget | null;
 }
 
 /** Height of the sticky PR header, so group headers can stick right below it. */
@@ -47,11 +50,11 @@ function useStickyTop(): number {
   return top;
 }
 
-export function DiffTab({ prId, filesCount, files, canComment, repoFullName, headSha }: DiffTabProps) {
+export function DiffTab({ prId, filesCount, files, canComment, repoFullName, headSha, target }: DiffTabProps) {
   const t = useTranslations("prReview.smartDiff");
   const { data: comments } = usePrComments(prId);
   const { data: reviews } = usePrReviews(prId);
-  const { data: smartDiff } = useSmartDiff(prId);
+  const { data: smartDiff, isLoading: smartLoading } = useSmartDiff(prId);
   const create = useCreatePrComment(prId);
   const action = useFindingAction();
   const stickyTop = useStickyTop();
@@ -63,6 +66,8 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
   // While reviews are still loading, do not claim "review not run yet".
   const reviewed = reviews === undefined || hasReview(reviews);
   const groups = groupFiles(files, smartDiff);
+  // Scroll only once the layout (grouped vs flat) has settled.
+  useDiffTarget(target, !smartLoading);
   const commentCount = comments?.length ?? 0;
   const showComments = userShow ?? findings.length > 0;
   const total = commentCount + findings.length;
@@ -134,11 +139,18 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
               stickyTop={stickyTop}
               commenting={commenting}
               findings={findingApi}
+              target={target}
             />
           ))}
         </div>
       ) : (
-        <DiffViewer files={files} commenting={commenting} findings={findingApi} />
+        <DiffViewer
+          files={files}
+          commenting={commenting}
+          findings={findingApi}
+          target={target}
+          scrollMarginTop={stickyTop}
+        />
       )}
     </section>
   );

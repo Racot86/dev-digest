@@ -1,0 +1,16 @@
+{
+  "name": "Diff deep link opens the file at the line on a fresh page load",
+  "description": "Reaches PR #482 through the list (the repo id is data-dependent), then does a full page load of the same route with ?tab=diff&file=src%2Fconfig.ts&line=12 (via location.href, not client navigation) and checks that the diff tab and the seeded added line render. Read-only seeded data (no model call). Assumes a freshly-seeded DB (see e2e/README.md).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/"], "label": "load the app root" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
+    { "cmd": ["find", "text", "Add rate limiting to public API endpoints", "click"], "label": "open the PR row" },
+    { "cmd": ["wait", "--url", "/pulls/482"], "label": "navigate to the PR detail route" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "PR detail data settles" },
+    { "cmd": ["eval", "location.href = location.pathname + '?tab=diff&file=src%2Fconfig.ts&line=12'"], "label": "hard-load the deep link on the same PR route" },
+    { "cmd": ["wait", "--url", "tab=diff"], "label": "diff tab is active in the URL" },
+    { "cmd": ["wait", "--url", "line=12"], "label": "line param survives the reload" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "diff data settles after the reload" },
+    { "cmd": ["wait", "--text", "stripeSecretKey"], "label": "the seeded added line renders in the diff" }
+  ]
+}

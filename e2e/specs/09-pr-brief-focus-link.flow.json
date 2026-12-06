@@ -1,0 +1,18 @@
+{
+  "name": "PR Brief focus item opens the diff at the referenced line",
+  "description": "From PR #482 Overview, the seeded (cached) PR Brief card shows its summary without any Generate click. Clicking the first review-focus item (src/config.ts:12) switches to the Files changed tab and puts file and line in the URL; the seeded added line then renders in the diff viewer. Focus items are buttons whose accessible name is the aria-label 'Open <file>:<line> in Files changed'. wait --text only proves presence, so 'line scrolled into view' stays in the component tests. Read-only seeded data (no model call). Assumes a freshly-seeded DB (see e2e/README.md).",
+  "steps": [
+    { "cmd": ["open", "{BASE}/"], "label": "load the app root" },
+    { "cmd": ["wait", "--url", "/pulls"], "label": "land on the PR list" },
+    { "cmd": ["find", "text", "Add rate limiting to public API endpoints", "click"], "label": "open the PR row" },
+    { "cmd": ["wait", "--url", "/pulls/482"], "label": "navigate to the PR detail route" },
+    { "cmd": ["wait", "--load", "networkidle"], "label": "PR detail data settles" },
+    { "cmd": ["wait", "--text", "token-bucket rate limiter"], "label": "seeded brief summary is shown from cache" },
+    { "cmd": ["wait", "--text", "Review focus"], "label": "review focus list renders" },
+    { "cmd": ["find", "role", "button", "click", "--name", "Open src/config.ts:12 in Files changed"], "label": "click the src/config.ts:12 focus item" },
+    { "cmd": ["wait", "--url", "tab=diff"], "label": "diff tab is active in the URL" },
+    { "cmd": ["wait", "--url", "file="], "label": "file param is in the URL" },
+    { "cmd": ["wait", "--url", "line=12"], "label": "line param is in the URL" },
+    { "cmd": ["wait", "--text", "stripeSecretKey"], "label": "the seeded added line renders in the diff" }
+  ]
+}

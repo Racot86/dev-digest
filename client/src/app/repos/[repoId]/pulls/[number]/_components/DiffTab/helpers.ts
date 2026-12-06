@@ -7,6 +7,7 @@ import type {
   SmartDiff,
   SmartDiffRole,
 } from "@devdigest/shared";
+import type { DiffTarget } from "@/components/diff-viewer";
 
 export interface DiffGroupView {
   role: SmartDiffRole;
@@ -67,4 +68,17 @@ export function groupFiles(
     });
   }
   return views;
+}
+
+/**
+ * Parse the `?file=&line=` deep-link params. No file → no target; a line that
+ * is not an integer >= 1 is dropped (the target then lands on the file header).
+ */
+export function parseDiffTarget(
+  file: string | null | undefined,
+  line: string | number | null | undefined,
+): DiffTarget | null {
+  if (!file) return null;
+  const n = typeof line === "number" ? line : line != null && /^\d+$/.test(line) ? Number(line) : NaN;
+  return { file, line: Number.isInteger(n) && n >= 1 ? n : null };
 }

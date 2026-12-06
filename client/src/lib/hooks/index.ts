@@ -9,3 +9,4 @@ export * from "./repo-intel";
 export * from "./intent";
 export * from "./blast";
 export * from "./projectContext";
+export * from "./brief";
