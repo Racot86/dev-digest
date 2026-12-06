@@ -11,7 +11,7 @@ import { s } from "./styles";
 /** Top "PR Brief" card: verdict banner, summary, freshness notes. Risks/focus are sibling components. */
 export function PrBriefCard({ prId }: { prId: string }) {
   const t = useTranslations("brief");
-  const { data, isLoading } = useBrief(prId);
+  const { data, isLoading, isError, refetch } = useBrief(prId);
   const gen = useGenerateBrief(prId);
   const brief = data?.brief ?? null;
   const pending = gen.isPending;
@@ -43,6 +43,14 @@ export function PrBriefCard({ prId }: { prId: string }) {
             </Button>
           </div>
         )}
+        {isError && !brief && (
+          <div role="alert" style={s.error}>
+            <span>{t("loadError")}</span>
+            <Button kind="secondary" size="sm" onClick={() => refetch()}>
+              {t("retry")}
+            </Button>
+          </div>
+        )}
         {(pending || isLoading) && (
           <div style={s.stack}>
             <span className="sr-only" role="status">{t("generating")}</span>
@@ -50,7 +58,7 @@ export function PrBriefCard({ prId }: { prId: string }) {
             <Skeleton height={14} width="75%" />
           </div>
         )}
-        {!pending && !isLoading && !brief && <p style={s.meta}>{t("unavailableHint")}</p>}
+        {!pending && !isLoading && !isError && !brief && <p style={s.meta}>{t("unavailableHint")}</p>}
         {!pending && brief && (
           <>
             <p style={s.summary}>{brief.summary}</p>

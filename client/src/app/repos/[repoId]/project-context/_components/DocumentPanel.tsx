@@ -23,39 +23,24 @@ export function DocumentPanel({
   const t = useTranslations("projectContext");
 
   const [tab, setTab] = React.useState<Tab>("preview");
-  // Reset to Preview whenever the selected document changes.
-  React.useEffect(() => setTab("preview"), [doc.path]);
 
   const { data, isLoading, isError } = useDocument(repoId, doc.path);
 
-  // Local edit buffer — initialised from loaded text, then user-editable.
-  const [editText, setEditText] = React.useState<string>("");
-  React.useEffect(() => {
-    if (data?.text != null) setEditText(data.text);
-  }, [data?.text]);
+  // Edit buffer: null until the user types, so it shows the loaded text without
+  // an effect and is never overwritten by later cache updates (the parent keys
+  // this panel by path, so state is per document).
+  const [draft, setDraft] = React.useState<string | null>(null);
+  const editText = draft ?? data?.text ?? "";
 
   const save = useSaveDocument(repoId);
-
-  type SaveStatus = "idle" | "saving" | "saved" | "error";
-  const [saveStatus, setSaveStatus] = React.useState<SaveStatus>("idle");
-  const [saveErrorMsg, setSaveErrorMsg] = React.useState<string>("");
+  // Save state is derived from the mutation; "saved" only while the buffer still equals what was saved.
+  const saving = save.isPending;
+  const saved = save.isSuccess && save.variables?.text === editText;
+  const saveErrorMsg = save.error instanceof Error ? save.error.message : String(save.error ?? "");
 
   const handleSave = () => {
-    setSaveStatus("saving");
-    setSaveErrorMsg("");
-    save.mutate(
-      { path: doc.path, text: editText },
-      {
-        onSuccess: () => {
-          setSaveStatus("saved");
-          setTimeout(() => setSaveStatus("idle"), 2500);
-        },
-        onError: (err) => {
-          setSaveStatus("error");
-          setSaveErrorMsg(err instanceof Error ? err.message : String(err));
-        },
-      },
-    );
+    if (saving) return;
+    save.mutate({ path: doc.path, text: editText });
   };
 
   const filename = doc.path.includes("/")
@@ -113,8 +98,7 @@ export function DocumentPanel({
             aria-label={t("edit.textareaLabel")}
             value={editText}
             onChange={(e) => {
-              setEditText(e.target.value);
-              if (saveStatus !== "idle") setSaveStatus("idle");
+              setDraft(e.target.value);
             }}
             style={s.textarea}
             spellCheck={false}
@@ -134,23 +118,23 @@ export function DocumentPanel({
               aria-label={t("edit.saveStatus")}
               style={{
                 fontSize: 12,
-                color: saveStatus === "error" ? "var(--crit)" : "var(--text-secondary)",
+                color: save.isError ? "var(--crit)" : "var(--text-secondary)",
               }}
             >
-              {saveStatus === "saving"
+              {saving
                 ? t("edit.saving")
-                : saveStatus === "saved"
-                  ? t("edit.saved")
-                  : saveStatus === "error"
-                    ? t("edit.saveError", { message: saveErrorMsg })
+                : save.isError
+                  ? t("edit.saveError", { message: saveErrorMsg })
+                  : saved
+                    ? t("edit.saved")
                     : ""}
             </span>
             <Button
               kind="primary"
               size="sm"
               onClick={handleSave}
-              loading={saveStatus === "saving"}
-              disabled={saveStatus === "saving"}
+              loading={saving}
+              disabled={saving}
             >
               {t("edit.saveButton")}
             </Button>
@@ -172,8 +156,7 @@ function tabStyle(active: boolean): React.CSSProperties {
     fontWeight: active ? 600 : 400,
     color: active ? "var(--text-primary)" : "var(--text-secondary)",
     background: active ? "var(--bg-hover)" : "transparent",
-    border: "1px solid",
-    borderColor: active ? "var(--border-strong)" : "transparent",
+    border: active ? "1px solid var(--border-strong)" : "1px solid transparent",
     borderRadius: 5,
     cursor: "pointer",
     transition: "background .1s, color .1s",

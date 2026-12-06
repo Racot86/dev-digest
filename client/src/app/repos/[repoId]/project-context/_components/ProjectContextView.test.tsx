@@ -306,9 +306,7 @@ describe("ProjectContextView", () => {
   });
 
   it("Save button calls useSaveDocument mutation and shows success", async () => {
-    const mutateMock = vi.fn((_body, opts: { onSuccess?: () => void } = {}) => {
-      opts.onSuccess?.();
-    });
+    const mutateMock = vi.fn();
     mockUseSaveDocument.mockReturnValue({ mutate: mutateMock, isPending: false });
     mockUseProjectContext.mockReturnValue({
       data: { documents: DOCS, summary: SUMMARY },
@@ -334,8 +332,17 @@ describe("ProjectContextView", () => {
     // Mutation was called with correct args
     expect(mutateMock).toHaveBeenCalledWith(
       { path: "specs/api/schema.md", text: "original text" },
-      expect.any(Object),
     );
+
+    // Mutation reports success (state is derived from the mutation)
+    mockUseSaveDocument.mockReturnValue({
+      mutate: mutateMock,
+      isPending: false,
+      isSuccess: true,
+      variables: { path: "specs/api/schema.md", text: "original text" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: "Preview" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
 
     // Success status shown in aria-live region
     await waitFor(() => {
@@ -344,10 +351,12 @@ describe("ProjectContextView", () => {
   });
 
   it("surfaces save failure — does not silently drop", async () => {
-    const mutateMock = vi.fn((_body, opts: { onError?: (err: Error) => void } = {}) => {
-      opts.onError?.(new Error("Disk full"));
+    mockUseSaveDocument.mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+      isError: true,
+      error: new Error("Disk full"),
     });
-    mockUseSaveDocument.mockReturnValue({ mutate: mutateMock, isPending: false });
     mockUseProjectContext.mockReturnValue({
       data: { documents: DOCS, summary: SUMMARY },
       isLoading: false,

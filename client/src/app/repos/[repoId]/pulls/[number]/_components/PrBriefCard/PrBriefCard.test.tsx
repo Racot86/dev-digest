@@ -8,13 +8,15 @@ import prReview from "../../../../../../../../messages/en/prReview.json";
 const mocks = vi.hoisted(() => ({
   brief: undefined as unknown,
   isLoading: false,
+  isError: false,
+  refetch: vi.fn(),
   reviews: undefined as unknown,
   mutate: vi.fn(),
   gen: { isPending: false, isError: false },
 }));
 
 vi.mock("@/lib/hooks/brief", () => ({
-  useBrief: () => ({ data: mocks.brief, isLoading: mocks.isLoading }),
+  useBrief: () => ({ data: mocks.brief, isLoading: mocks.isLoading, isError: mocks.isError, refetch: mocks.refetch }),
   useGenerateBrief: () => ({ ...mocks.gen, mutate: mocks.mutate }),
 }));
 vi.mock("@/lib/hooks/reviews", () => ({
@@ -68,6 +70,8 @@ function renderAll(files = FILES) {
 beforeEach(() => {
   mocks.brief = resp(null);
   mocks.isLoading = false;
+  mocks.isError = false;
+  mocks.refetch.mockReset();
   mocks.reviews = [];
   mocks.gen = { isPending: false, isError: false };
   mocks.mutate.mockReset();
@@ -135,6 +139,17 @@ describe("PrBriefCard", () => {
     expect(screen.getByText(BRIEF.summary)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(mocks.mutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("failed brief fetch shows an error alert with Retry (refetch), not the Generate hint", () => {
+    mocks.brief = undefined;
+    mocks.isError = true;
+    renderAll();
+    expect(screen.getByRole("alert")).toHaveTextContent(brief.loadError);
+    expect(screen.queryByText(brief.unavailableHint)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(mocks.refetch).toHaveBeenCalledTimes(1);
+    expect(mocks.mutate).not.toHaveBeenCalled();
   });
 
   it("risk toggle exposes aria-expanded and reveals the explanation", () => {

@@ -147,7 +147,8 @@
     "reorderHint": "Drag to reorder, or use ↑↓ arrow keys when focused",
     "rowAriaAttached": "Attached document: {name}",
     "rowAriaDetached": "Available document: {name}",
-    "serializesAs": "Serializes as"
+    "serializesAs": "Serializes as",
+    "saveError": "Could not save the attached documents. Your change was reverted."
   },
   "preview": {
     "untrustedBadge": "untrusted source",

@@ -189,3 +189,15 @@ describe('writeDocument', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('document path allow-list', () => {
+  it.each(['.git/config', '.git/hooks/pre-commit.md', 'docs/.hidden/x.md', 'node_modules/a/README.md', 'src/index.ts', 'README'])(
+    'refuses %s for read and write',
+    async (p) => {
+      const root = await makeTmpDir();
+      const git = makeGit(root);
+      await expect(readDocument(git, REPO_REF, p)).rejects.toBeInstanceOf(ValidationError);
+      await expect(writeDocument(git, REPO_REF, p, 'x')).rejects.toBeInstanceOf(ValidationError);
+    },
+  );
+});

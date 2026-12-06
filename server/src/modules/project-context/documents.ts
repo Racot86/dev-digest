@@ -20,6 +20,26 @@ import {
   assertInsideClone,
   assertInsideCloneForWrite,
 } from './path-guard.js';
+import { ValidationError } from '../../platform/errors.js';
+import { EXCLUDED_DIR_NAMES } from './constants.js';
+
+const EXCLUDED_DIRS = new Set<string>(EXCLUDED_DIR_NAMES);
+
+/**
+ * Only the files discovery can list may be read or written: a `.md` file with
+ * no dot-segment (`.git`, `.github`, …) and no excluded vendor dir in its path.
+ * Without this, a save to `.git/config` or `.git/hooks/*` would let a request
+ * plant commands that the next `git` call in the clone runs on the host.
+ */
+export function assertDocumentPath(relPath: string): void {
+  const segments = relPath.split(/[\\/]+/).filter((s) => s.length > 0);
+  const bad =
+    !relPath.toLowerCase().endsWith('.md') ||
+    segments.some((s) => s.startsWith('.') || EXCLUDED_DIRS.has(s));
+  if (bad) {
+    throw new ValidationError(`Not a project document path: "${relPath}"`);
+  }
+}
 
 /**
  * Read a text file from the clone working tree.
@@ -39,6 +59,7 @@ export async function readDocument(
   repoRef: RepoRef,
   filePath: string,
 ): Promise<string> {
+  assertDocumentPath(filePath);
   const cloneRoot = git.clonePathFor(repoRef);
 
   // assertInsideClone requires the file to already exist (it realpaths the
@@ -76,6 +97,7 @@ export async function writeDocument(
   filePath: string,
   text: string,
 ): Promise<void> {
+  assertDocumentPath(filePath);
   const cloneRoot = git.clonePathFor(repoRef);
 
   // assertInsideCloneForWrite realpaths the parent dir when the target file

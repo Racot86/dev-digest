@@ -47,20 +47,12 @@ export function ContextTab({ skill }: { skill: Skill }) {
   const [search, setSearch] = React.useState("");
   const [dragOver, setDragOver] = React.useState<string | null>(null);
 
-  // Local attach order mirrors skill.attached_doc_paths; updated optimistically
-  const [attachedPaths, setAttachedPaths] = React.useState<string[]>(
-    () => skill.attached_doc_paths ?? [],
-  );
-
-  // Sync if the skill prop changes (e.g. after mutation invalidates the cache)
-  React.useEffect(() => {
-    setAttachedPaths(skill.attached_doc_paths ?? []);
-  }, [skill.attached_doc_paths]);
+  // Single source of truth: the skill in the React Query cache (optimistic in the hook).
+  const attachedPaths = skill.attached_doc_paths ?? [];
 
   const isAttached = (path: string) => attachedPaths.includes(path);
 
   const persist = (next: string[]) => {
-    setAttachedPaths(next);
     setDocs.mutate({ paths: next });
   };
 
@@ -180,6 +172,12 @@ export function ContextTab({ skill }: { skill: Skill }) {
           {t("context.attachedCount", { count: attachedPaths.length })}
         </span>
       </div>
+
+      {setDocs.isError && (
+        <p role="alert" style={{ fontSize: 12, color: "var(--crit)", marginBottom: 10 }}>
+          {t("context.saveError")}
+        </p>
+      )}
 
       {/* Inheritance note (AC-15) */}
       <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>

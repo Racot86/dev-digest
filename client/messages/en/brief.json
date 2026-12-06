@@ -52,6 +52,7 @@
   },
   "notInDiff": "File not in this PR's diff",
   "error": "Could not generate the brief.",
+  "loadError": "Could not load the brief.",
   "retry": "Retry",
   "risk": {
     "expand": "Show details",

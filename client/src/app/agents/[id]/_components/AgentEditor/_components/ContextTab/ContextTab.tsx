@@ -124,18 +124,12 @@ export function ContextTab({ agentId, attachedDocPaths }: { agentId: string; att
   const [previewDoc, setPreviewDoc] = React.useState<DiscoveredDocument | null>(null);
   const [dragOver, setDragOver] = React.useState<string | null>(null);
 
-  // Controlled ordered attached paths (local optimistic state)
-  const [attachedPaths, setAttachedPaths] = React.useState<string[]>(attachedDocPaths);
-
-  // Keep in sync when agent prop refreshes (e.g., after mutation invalidation)
-  React.useEffect(() => {
-    setAttachedPaths(attachedDocPaths);
-  }, [attachedDocPaths]);
+  // Single source of truth: the agent in the React Query cache (optimistic in the hook).
+  const attachedPaths = attachedDocPaths;
 
   const isAttached = (path: string) => attachedPaths.includes(path);
 
   const persist = (newPaths: string[]) => {
-    setAttachedPaths(newPaths);
     setAgentDocs.mutate({ paths: newPaths });
   };
 
@@ -255,6 +249,12 @@ export function ContextTab({ agentId, attachedDocPaths }: { agentId: string; att
           })}
         </span>
       </div>
+
+      {setAgentDocs.isError && (
+        <p role="alert" style={{ fontSize: 12, color: "var(--crit)", marginBottom: 10 }}>
+          {t("context.saveError")}
+        </p>
+      )}
 
       {/* Token estimate + untrusted note (AC-11) */}
       {attachedPaths.length > 0 && (
