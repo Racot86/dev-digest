@@ -88,3 +88,7 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 ## Open Questions
 
 - The homework text asks an empty level to show `0`, while the reference screenshot hides it. Implemented `0` (text wins); switch to hiding if the mentor prefers the screenshot.
+
+### 2026-12-08 — Eval Pipeline: correction to the eval entry above
+- The `@/components/eval` barrel **does** export `EvalCaseModal` (`src/components/eval/index.ts:9`), and `useRunControl` / `RunHistorySection` live in `src/components/eval/`, not `src/app/eval/_components/` — they were moved there so the AgentEditor Evals tab and the `/eval/[agentId]` page share them without a cross-route import.
+- Dialog key hooks (`RunDetailDrawer/useDialogKeys.ts`) must keep `onClose` in a ref: callers pass inline arrows, and the 3 s run-status poll re-renders the parent, so an `[ref, onClose]` effect would re-run and pull focus back to the first control every poll.

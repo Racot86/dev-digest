@@ -22,7 +22,7 @@ export default function AgentEvalPage() {
   const runs = useEvalRuns(agentId);
   const control = useRunControl(agentId, runs.data?.items);
   const activeCount = (cases.data ?? []).filter((c) => c.status === "active").length;
-  const name = agent.data?.name ?? "Agent";
+  const name = agent.data?.name ?? t("fallbackName");
   const crumb = [
     { label: p("crumbSkillsLab") },
     { label: p("crumbEvalDashboard"), href: "/eval" },

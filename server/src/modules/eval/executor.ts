@@ -92,6 +92,7 @@ export class EvalExecutor {
       let tokensIn = 0;
       let tokensOut = 0;
 
+      // On the first failure stop scheduling paid LLM calls for a run that is about to fail.
       await Promise.all(
         snap.cases.map((c) =>
           queue.add(async () => {
@@ -102,7 +103,10 @@ export class EvalExecutor {
             tokensOut += result.tokens_out;
           }),
         ),
-      );
+      ).catch((e: unknown) => {
+        queue.clear();
+        throw e;
+      });
 
       const agg = aggregateRun(scored);
       await repo.finishRun(runId, {

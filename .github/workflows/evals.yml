@@ -93,7 +93,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: evals/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run skills/${{ matrix.name }}
+      - run: pnpm exec vitest run "skills/$SUITE"
+        env:
+          SUITE: ${{ matrix.name }}
 
   agents:
     needs: changes
@@ -124,7 +126,9 @@ jobs:
           cache: pnpm
           cache-dependency-path: evals/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run agents/${{ matrix.name }}
+      - run: pnpm exec vitest run "agents/$SUITE"
+        env:
+          SUITE: ${{ matrix.name }}
 
   workflow:
     needs: changes

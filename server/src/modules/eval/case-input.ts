@@ -11,6 +11,9 @@ import { parseUnifiedDiff } from '../../adapters/git/diff-parser.js';
 import { MAX_CHANGED_LINES, MAX_DIFF_BYTES } from './constants.js';
 import type { FindingSource } from './types.js';
 
+const META_TITLE_MAX = 500;
+const META_BODY_MAX = 20_000;
+
 /**
  * Server-side derivation + validation of an eval case input (AC-13, AC-13a, AC-13b, AC-14).
  * Pure: no db, no network. All sizes are UTF-8 bytes (`Buffer.byteLength`).
@@ -112,8 +115,9 @@ export function deriveInputFromFinding(
       diff,
       files: toInputFiles(chosen),
       meta: {
-        title: pr.title,
-        body: pr.body,
+        // Clamp to the contract limits: GitHub allows longer bodies than EvalCaseInputMeta.
+        title: pr.title?.slice(0, META_TITLE_MAX) ?? null,
+        body: pr.body?.slice(0, META_BODY_MAX) ?? null,
         repo_full_name: source.repoFullName,
         pr_number: pr.number,
         base_sha: null,

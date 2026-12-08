@@ -102,6 +102,8 @@ export function EvalCaseModal(props: EvalCaseModalProps) {
 
   const busy = create.isPending || patch.isPending;
   const dismissedFlow = !!finding?.dismissed_at;
+  // A draft (from a dismissed finding) must stay confirmable later, not only at creation time.
+  const draftFlow = dismissedFlow || (props.mode === "edit" && props.evalCase.status === "draft");
   const previewErr = preview.error instanceof ApiError ? preview.error : null;
   const titleId = "eval-case-title";
 
@@ -149,7 +151,7 @@ export function EvalCaseModal(props: EvalCaseModalProps) {
         <div style={s.body}>{content}</div>
         <div style={s.footer}>
           <Button kind="ghost" onClick={props.onClose}>{t("cancel")}</Button>
-          {form && input && (dismissedFlow ? (
+          {form && input && (draftFlow ? (
             <>
               <Button kind="secondary" disabled={busy} onClick={() => save("draft")}>{t("saveDraft")}</Button>
               <Button kind="primary" icon="Check" loading={busy} onClick={() => save("active")}>{t("confirmSave")}</Button>

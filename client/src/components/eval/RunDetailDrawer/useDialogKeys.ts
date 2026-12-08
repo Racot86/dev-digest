@@ -1,18 +1,22 @@
 /* Esc closes; Tab cycles inside the container; focus moves in on mount and returns on unmount. */
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])';
 
 export function useDialogKeys(ref: RefObject<HTMLElement | null>, onClose: () => void) {
+  // Callers pass inline arrows; keep the latest one in a ref so a parent re-render
+  // (e.g. the 3 s run-status poll) does not re-run the effect and steal focus.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     const root = ref.current;
     root?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        closeRef.current();
         return;
       }
       if (e.key !== "Tab" || !root) return;
@@ -33,5 +37,5 @@ export function useDialogKeys(ref: RefObject<HTMLElement | null>, onClose: () =>
       document.removeEventListener("keydown", onKey);
       prev?.focus?.();
     };
-  }, [ref, onClose]);
+  }, [ref]);
 }

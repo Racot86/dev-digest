@@ -247,6 +247,7 @@
     "configure": "Configure eval cases →",
     "noComparable": "No earlier run on the same dataset to compare against.",
     "error": "Could not load this agent.",
-    "back": "Eval Dashboard"
+    "back": "Eval Dashboard",
+    "fallbackName": "Agent"
   }
 }
