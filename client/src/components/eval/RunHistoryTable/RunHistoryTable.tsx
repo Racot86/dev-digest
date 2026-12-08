@@ -10,7 +10,7 @@ import { PromptVersionLabel } from "../PromptVersionLabel";
 import { RunStatusBadge } from "../RunStatusBadge";
 
 const COLS = ["ranAt", "model", "version", "dataset", "recall", "precision", "citation", "pass", "cost", "status"] as const;
-const cell: React.CSSProperties = { padding: "10px 12px", textAlign: "left", fontSize: 13 };
+const cell: React.CSSProperties = { padding: "10px 12px", textAlign: "left", fontSize: 13, whiteSpace: "nowrap" };
 
 export function RunHistoryTable({
   runs,
@@ -43,6 +43,7 @@ export function RunHistoryTable({
       {runs.length === 0 ? (
         <p style={{ color: "var(--text-muted)" }}>{t("empty")}</p>
       ) : (
+        <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", border: "1px solid var(--border)" }}>
           <thead>
             <tr>
@@ -95,6 +96,7 @@ export function RunHistoryTable({
             })}
           </tbody>
         </table>
+        </div>
       )}
       {hasMore ? (
         <div style={{ marginTop: 8 }}>

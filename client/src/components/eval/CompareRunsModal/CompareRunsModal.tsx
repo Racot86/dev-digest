@@ -116,9 +116,11 @@ export function CompareRunsModal({ a, b, onClose }: { a: string; b: string; onCl
   return (
     <div ref={ref}>
       <Modal width={820} title={t("title")} onClose={onClose}>
-        {isLoading ? <p>{t("loading")}</p> : null}
-        {isError ? <p role="alert">{t("error")}</p> : null}
-        {data ? <Body c={data} /> : null}
+        <div style={{ padding: "16px 24px 24px" }}>
+          {isLoading ? <p>{t("loading")}</p> : null}
+          {isError ? <p role="alert">{t("error")}</p> : null}
+          {data ? <Body c={data} /> : null}
+        </div>
       </Modal>
     </div>
   );
