@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button, Checkbox } from "@devdigest/ui";
 import type { EvalRun } from "@devdigest/shared";
 import { formatCost } from "@/lib/cost";
-import { fmtPct } from "../helpers";
+import { fmtPct, fmtDate } from "../helpers";
 import { PromptVersionLabel } from "../PromptVersionLabel";
 import { RunStatusBadge } from "../RunStatusBadge";
 
@@ -78,7 +78,7 @@ export function RunHistoryTable({
                       className="mono"
                       style={{ background: "none", border: 0, color: "inherit", cursor: "pointer", padding: 0 }}
                     >
-                      {r.started_at}
+                      {fmtDate(r.started_at)}
                     </button>
                   </td>
                   <td style={cell} className="mono">{r.model}</td>

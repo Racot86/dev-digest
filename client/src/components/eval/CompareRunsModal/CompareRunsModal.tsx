@@ -7,7 +7,7 @@ import { Modal } from "@devdigest/ui";
 import type { EvalCompare, EvalRun } from "@devdigest/shared";
 import { useEvalCompare } from "@/lib/hooks/eval";
 import { formatCost } from "@/lib/cost";
-import { fmtDeltaPts } from "../helpers";
+import { fmtDeltaPts, fmtPct } from "../helpers";
 import { PromptLineDiff } from "../PromptLineDiff";
 import { PromptVersionLabel } from "../PromptVersionLabel";
 import { useDialogKeys } from "../RunDetailDrawer/useDialogKeys";
@@ -33,12 +33,16 @@ function Body({ c }: { c: EvalCompare }) {
   const bothDone = c.a.status === "done" && c.b.status === "done";
   const partial = (c.a.metrics?.cases_errored ?? 0) > 0 || (c.b.metrics?.cases_errored ?? 0) > 0;
   const d = c.deltas;
-  const rows: [string, string][] = [
-    [t("recall"), fmtDeltaPts(d.recall)],
-    [t("precision"), fmtDeltaPts(d.precision)],
-    [t("grounding"), fmtDeltaPts(d.grounding_pass_rate)],
-    [t("invalidCitations"), d.invalid_citation_count == null ? "—" : String(d.invalid_citation_count)],
-    [t("cost"), d.cost_usd == null ? "—" : formatCost(d.cost_usd)],
+  const ma = c.a.metrics;
+  const mb = c.b.metrics;
+  const costDelta = d.cost_usd == null ? "—" : `${d.cost_usd < 0 ? "−" : "+"}${formatCost(Math.abs(d.cost_usd))}`;
+  const rows: [string, string, string, string][] = [
+    [t("recall"), fmtPct(ma?.recall), fmtPct(mb?.recall), fmtDeltaPts(d.recall)],
+    [t("precision"), fmtPct(ma?.precision), fmtPct(mb?.precision), fmtDeltaPts(d.precision)],
+    [t("grounding"), fmtPct(ma?.grounding_pass_rate), fmtPct(mb?.grounding_pass_rate), fmtDeltaPts(d.grounding_pass_rate)],
+    [t("invalidCitations"), String(ma?.invalid_citation_count ?? "—"), String(mb?.invalid_citation_count ?? "—"),
+      d.invalid_citation_count == null ? "—" : String(d.invalid_citation_count)],
+    [t("cost"), formatCost(c.a.cost_usd), formatCost(c.b.cost_usd), costDelta],
   ];
   return (
     <div style={{ display: "grid", gap: 16 }}>
@@ -61,10 +65,20 @@ function Body({ c }: { c: EvalCompare }) {
           <p style={{ color: "var(--text-muted)" }}>{t("notDone")}</p>
         ) : (
           <table style={{ borderCollapse: "collapse", fontSize: 13 }}>
-            <thead><tr><th scope="col" style={{ textAlign: "left", paddingRight: 24 }}>{t("metric")}</th><th scope="col" style={{ textAlign: "left" }}>{t("delta")}</th></tr></thead>
+            <thead><tr>
+              <th scope="col" style={{ textAlign: "left", paddingRight: 24 }}>{t("metric")}</th>
+              <th scope="col" style={{ textAlign: "left", paddingRight: 24 }}>{t("runA")}</th>
+              <th scope="col" style={{ textAlign: "left", paddingRight: 24 }}>{t("runB")}</th>
+              <th scope="col" style={{ textAlign: "left" }}>{t("delta")}</th>
+            </tr></thead>
             <tbody>
-              {rows.map(([k, v]) => (
-                <tr key={k}><th scope="row" style={{ textAlign: "left", fontWeight: 400, paddingRight: 24 }}>{k}</th><td className="tnum">{v}</td></tr>
+              {rows.map(([k, a, b, v]) => (
+                <tr key={k}>
+                  <th scope="row" style={{ textAlign: "left", fontWeight: 400, paddingRight: 24 }}>{k}</th>
+                  <td className="tnum" style={{ paddingRight: 24 }}>{a}</td>
+                  <td className="tnum" style={{ paddingRight: 24 }}>{b}</td>
+                  <td className="tnum">{v}</td>
+                </tr>
               ))}
             </tbody>
           </table>

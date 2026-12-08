@@ -4,6 +4,9 @@ import type { EvalRun, EvalTrendPoint } from "@devdigest/shared";
 export type RateKey = "recall" | "precision" | "grounding_pass_rate";
 
 /** 0.824 -> "82%"; null -> "—". */
+/** "2026-12-08T19:05:01.855Z" -> "2026-12-08 19:05" (UTC, display only). */
+export const fmtDate = (iso: string): string => iso.slice(0, 16).replace("T", " ");
+
 export function fmtPct(v: number | null | undefined): string {
   return v == null ? "—" : `${Math.round(v * 100)}%`;
 }
