@@ -12,27 +12,6 @@ scope here.
 A unit test must give the same result on every machine, at any time, in any order. Each rule below
 exists to keep it that way.
 
-## 1. Fixed clock
-
-Code that reads the current time is tested against a frozen clock, never the real one.
-
-- Call `vi.useFakeTimers()` and pin the date with `vi.setSystemTime(new Date("2026-01-15T12:00:00Z"))`
-  (any fixed ISO date) before the code under test runs.
-- Never call `Date.now()`, `new Date()` without an argument, or `Math.random()` in a test body.
-  Build dates from fixed ISO strings and ids from seeded fixtures.
-- Advance time explicitly (`vi.advanceTimersByTime(ms)` / `vi.setSystemTime(...)`) to test
-  timeouts, retries and back-off.
-
-```ts
-beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-01-15T12:00:00Z"));
-});
-afterEach(() => {
-  vi.useRealTimers();
-});
-```
-
 ## 2. Clean up after every test
 
 Every resource a test opens is released in `afterEach` (or `afterAll` for suite-wide resources):
@@ -69,41 +48,10 @@ Do not use `toMatchSnapshot()` / `toMatchInlineSnapshot()` for output that conta
 timestamps, generated ids or anything else that varies. Use `toEqual` / `toMatchObject` with
 `expect.any(String)` / `expect.any(Number)` for the varying parts.
 
-## 6. A contract comment before every assertion
-
-Directly above each `expect(...)`, write a one-line comment that states the expected behaviour in
-plain words — what must be true and why — not what the code currently returns.
-
-```ts
-// an open review created exactly 7 days ago is already stale
-expect(isReviewStale(review)).toBe(true);
-```
-
-The rule is one comment per `expect`, not one per test or per block. When a test asserts, acts,
-then asserts again, the later `expect` needs its own comment saying what changed — a comment at
-the top of the `it` does not cover it:
-
-```ts
-// a fresh open review is not stale yet
-expect(isReviewStale(review)).toBe(false);
-
-vi.advanceTimersByTime(7 * DAY_MS);
-// after the clock passes the 7-day mark, the same review becomes stale
-expect(isReviewStale(review)).toBe(true);
-```
-
-Before finishing, scan the file: the line directly above every `expect(` must be a `//` comment.
-
-If you cannot state the contract, do not assert current behaviour. Leave
-`// TODO: contract unclear — skipping assertion` instead. This keeps tests from becoming
-tautological copies of the implementation.
-
 ## Checklist before finishing
 
-- [ ] clock frozen with `vi.useFakeTimers()` + `vi.setSystemTime(...)` wherever time matters
 - [ ] `vi.useRealTimers()` / `vi.restoreAllMocks()` in `afterEach`
 - [ ] only I/O boundaries mocked; the unit under test runs for real
 - [ ] model calls through a fake provider, assertions on structure
 - [ ] no snapshots of dynamic output
-- [ ] a behaviour comment directly above every `expect` — including the second and later `expect` in the same test
 - [ ] the suite passes: `pnpm test` (or `pnpm exec vitest run <file>`) in the package you touched
