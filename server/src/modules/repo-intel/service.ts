@@ -208,6 +208,11 @@ export class RepoIntelService implements RepoIntel {
   // Reads.
   // -------------------------------------------------------------------------
 
+  /** Read-time caps for blast, exposed so features never import the constants. */
+  getBlastLimits(): { maxCallersPerSymbol: number; bfsDepth: number } {
+    return { maxCallersPerSymbol: MAX_CALLERS_PER_SYMBOL, bfsDepth: BFS_DEPTH };
+  }
+
   /**
    * Best-effort blast over `container.codeIndex` — a faithful port of
    * blast/service.ts mapped into the facade's `BlastResult` shape, then
@@ -272,13 +277,14 @@ export class RepoIntelService implements RepoIntel {
       for (const r of refs) {
         if (r.fromPath === sym.file) continue; // skip the decl's own file
         const callerName = enclosingSymbolName(allSymbols, r.fromPath, r.line);
-        const key = `${r.fromPath}|${callerName}|${sym.name}`;
+        const key = `${r.fromPath}|${callerName}|${sym.name}|${sym.file}`;
         if (callerSeen.has(key)) continue;
         callerSeen.add(key);
         callerRows.push({
           file: r.fromPath,
           symbol: callerName,
           viaSymbol: sym.name,
+          viaFile: sym.file,
           line: r.line,
           rank: 0, // ripgrep/degraded path has no persistent rank
         });
@@ -338,12 +344,40 @@ export class RepoIntelService implements RepoIntel {
       return { changedSymbols, callers: [], impactedEndpoints: [], degraded: false };
     }
 
-    // Resolved cross-file callers.
-    const callerRows = await this.repo.getResolvedCallers(repoId, changedFiles, [...nameSet]);
-    const callerFiles = [...new Set(callerRows.map((c) => c.fromPath))];
+    // Declaring files per symbol name: a reference from the declaring file
+    // itself is not a "caller" (the ripgrep path skips it the same way).
+    const declFilesByName = new Map<string, Set<string>>();
+    for (const s of declRows) {
+      if (s.name.includes('.')) continue;
+      const set = declFilesByName.get(s.name);
+      if (set) set.add(s.path);
+      else declFilesByName.set(s.name, new Set([s.path]));
+    }
+
+    // Resolved cross-file callers. A reference from the file that declares the
+    // symbol it resolved to (`decl_file`) is not a "caller"; when `decl_file` is
+    // unknown fall back to the name-level check.
+    const resolved = await this.repo.getResolvedCallers(repoId, changedFiles, [...nameSet]);
+    const callerRows = resolved
+      .filter((c) =>
+        c.declFile
+          ? c.fromPath !== c.declFile
+          : !declFilesByName.get(c.toSymbol)?.has(c.fromPath),
+      )
+      // Full tie-break BEFORE dedup and the cap: the same callers survive on
+      // every call regardless of the order Postgres returns rows in.
+      .sort(
+        (a, b) =>
+          b.rank - a.rank ||
+          cmp(a.fromPath, b.fromPath) ||
+          a.line - b.line ||
+          cmp(a.toSymbol, b.toSymbol) ||
+          cmp(a.declFile ?? '', b.declFile ?? ''),
+      );
 
     // Enclosing caller symbol from the callers' persistent symbol rows.
-    const callerSymRows = await this.repo.getSymbolRows(repoId, callerFiles);
+    const allCallerFiles = [...new Set(callerRows.map((c) => c.fromPath))];
+    const callerSymRows = await this.repo.getSymbolRows(repoId, allCallerFiles);
     const symsByFile = new Map<string, FullSymbolRow[]>();
     for (const s of callerSymRows) {
       const arr = symsByFile.get(s.path);
@@ -351,28 +385,36 @@ export class RepoIntelService implements RepoIntel {
       else symsByFile.set(s.path, [s]);
     }
 
+    // Dedup keeps the first (= best-ranked, lowest line) row per caller; the cap
+    // is per declaration (symbol name + declaring file).
     const callers: BlastCallerRow[] = [];
     const seenCaller = new Set<string>();
+    const perDecl = new Map<string, number>();
     for (const c of callerRows) {
       const enclosing =
         enclosingFromRows(symsByFile.get(c.fromPath) ?? [], c.line) ??
         c.fromPath.split('/').pop() ??
         c.fromPath;
-      const key = `${c.fromPath}|${enclosing}|${c.toSymbol}`;
+      const declKey = `${c.toSymbol}|${c.declFile ?? ''}`;
+      const key = `${c.fromPath}|${enclosing}|${declKey}`;
       if (seenCaller.has(key)) continue;
       seenCaller.add(key);
+      const n = perDecl.get(declKey) ?? 0;
+      if (n >= MAX_CALLERS_PER_SYMBOL) continue;
+      perDecl.set(declKey, n + 1);
       callers.push({
         file: c.fromPath,
         symbol: enclosing,
         viaSymbol: c.toSymbol,
+        ...(c.declFile ? { viaFile: c.declFile } : {}),
         line: c.line,
         rank: c.rank,
       });
     }
-    callers.sort((a, b) => b.rank - a.rank);
+    const callerFiles = [...new Set(callers.map((c) => c.file))];
 
-    // Precomputed facts per caller file (endpoints + crons), so consumers can
-    // attribute them to the changed symbol whose callers live in that file.
+    // Precomputed facts per KEPT caller file (endpoints + crons), so consumers
+    // can attribute them to the changed symbol whose callers live in that file.
     const facts = await this.repo.getFileFacts(repoId, callerFiles);
     const endpoints = new Set<string>();
     const factsByFile: Record<string, { endpoints: string[]; crons: string[] }> = {};
@@ -383,7 +425,7 @@ export class RepoIntelService implements RepoIntel {
 
     return {
       changedSymbols,
-      callers: callers.slice(0, MAX_CALLERS_PER_SYMBOL),
+      callers,
       impactedEndpoints: [...endpoints],
       factsByFile,
       degraded: false,
@@ -731,6 +773,9 @@ function isJunkPath(path: string): boolean {
   const lower = path.toLowerCase();
   return JUNK_PATH_PATTERNS.some((p) => lower.includes(p));
 }
+
+/** Plain code-unit string order (locale-independent, deterministic). */
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Enclosing top-level (bare-name) symbol for a line, from persistent rows. */
 function enclosingFromRows(rows: FullSymbolRow[], line: number): string | null {

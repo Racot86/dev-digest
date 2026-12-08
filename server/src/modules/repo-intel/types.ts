@@ -65,6 +65,12 @@ export interface BlastCallerRow {
   symbol: string;
   /** Which changed symbol this caller reaches. */
   viaSymbol: string;
+  /**
+   * File declaring `viaSymbol` that this caller references (the reference's
+   * resolved `decl_file`). Lets consumers tell same-named symbols of different
+   * changed files apart. Absent when the source cannot attribute it.
+   */
+  viaFile?: string;
   /** 1-based line of the reference (representative; for the BlastRadius view). */
   line: number;
   /** file_rank.rank of the caller file (0 in the degraded/ripgrep path). */
@@ -169,4 +175,8 @@ export interface RepoIntel {
     opts?: { exclude?: string[] },
   ): Promise<string[]>;
   getCriticalPaths(repoId: string): Promise<string[][]>;
+
+  // --- Limits (so features never import repo-intel constants) --------------
+  /** Read-time caps applied by blast reads. */
+  getBlastLimits(): { maxCallersPerSymbol: number; bfsDepth: number };
 }

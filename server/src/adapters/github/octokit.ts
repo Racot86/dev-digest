@@ -11,6 +11,7 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  MergedPrMeta,
 } from '@devdigest/shared';
 import { withRetry, withTimeout } from '../../platform/resilience.js';
 
@@ -61,6 +62,63 @@ export class OctokitGitHubClient implements GitHubClient {
             opened_at: pr.created_at,
             updated_at: pr.updated_at,
           }));
+        })(),
+        TIMEOUT,
+      ),
+    );
+  }
+
+  async listMergedPullRequests(repo: RepoRef, limit: number): Promise<MergedPrMeta[]> {
+    return withRetry(() =>
+      withTimeout(
+        (async () => {
+          // GitHub has no "merged" filter on the list endpoint: take recently
+          // updated closed PRs and keep the merged ones.
+          const res = await this.octokit.rest.pulls.list({
+            owner: repo.owner,
+            repo: repo.name,
+            state: 'closed',
+            sort: 'updated',
+            direction: 'desc',
+            per_page: 100,
+          });
+          return res.data
+            .flatMap((pr) =>
+              pr.merged_at
+                ? [
+                    {
+                      number: pr.number,
+                      title: pr.title,
+                      author: pr.user?.login ?? 'unknown',
+                      merged_at: pr.merged_at,
+                    },
+                  ]
+                : [],
+            )
+            .sort((a, b) => (a.merged_at < b.merged_at ? 1 : a.merged_at > b.merged_at ? -1 : 0))
+            .slice(0, limit);
+        })(),
+        TIMEOUT,
+      ),
+    );
+  }
+
+  async listPullRequestFiles(repo: RepoRef, n: number): Promise<string[]> {
+    return withRetry(() =>
+      withTimeout(
+        (async () => {
+          const paths: string[] = [];
+          let pages = 0;
+          for await (const page of this.octokit.paginate.iterator(this.octokit.rest.pulls.listFiles, {
+            owner: repo.owner,
+            repo: repo.name,
+            pull_number: n,
+            per_page: 100,
+          })) {
+            for (const f of page.data) paths.push(f.filename);
+            if (++pages >= 3) break; // bounded: 300 files is plenty for an overlap check
+          }
+          return paths;
         })(),
         TIMEOUT,
       ),

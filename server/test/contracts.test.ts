@@ -65,6 +65,39 @@ describe('AI contracts parse fixtures', () => {
     expect(f.trifecta_components).toContain('exfil_path');
   });
 
+  it('BlastRadius: additive fields parse, bogus reason is rejected, old payload still parses', () => {
+    const full = {
+      changed_symbols: [{ name: 'foo', file: 'a.ts', kind: 'function' }],
+      downstream: [
+        {
+          symbol: 'foo',
+          callers: [{ name: 'h', file: 'b.ts', line: 3 }],
+          endpoints_affected: ['GET /x'],
+          crons_affected: [],
+          file: 'a.ts',
+          rank: 4.5,
+        },
+      ],
+      summary: 's',
+      stats: { symbols: 1, callers: 1, endpoints: 1, crons: 0 },
+      limits: { max_callers_per_symbol: 20, bfs_depth: 2 },
+      degraded: true,
+      reason: 'index_partial',
+      unattributed_endpoints: ['POST /y'],
+    };
+    const parsed = BlastRadius.parse(full);
+    expect(parsed.downstream[0]).toMatchObject({ file: 'a.ts', rank: 4.5 });
+    expect(parsed.unattributed_endpoints).toEqual(['POST /y']);
+    expect(BlastRadius.safeParse({ ...full, reason: 'bogus' }).success).toBe(false);
+    expect(
+      BlastRadius.safeParse({
+        changed_symbols: [],
+        downstream: [{ symbol: 's', callers: [], endpoints_affected: [], crons_affected: [] }],
+        summary: 's',
+      }).success,
+    ).toBe(true);
+  });
+
   it('Intent / BlastRadius / Risks / PrHistory', () => {
     expect(() =>
       Intent.parse({ intent: 'x', in_scope: ['a'], out_of_scope: ['b'] }),

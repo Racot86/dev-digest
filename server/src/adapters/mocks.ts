@@ -8,6 +8,7 @@ import type {
   StructuredResult,
   Embedder,
   GitHubClient,
+  MergedPrMeta,
   RepoRef,
   PrMeta,
   PrDetail,
@@ -126,6 +127,10 @@ export interface MockGitHubOptions {
   login?: string;
   /** Existing inline review comments returned by listReviewComments. */
   comments?: PrReviewComment[];
+  /** Merged PRs returned by listMergedPullRequests (newest first). */
+  merged?: MergedPrMeta[];
+  /** Changed files per PR number returned by listPullRequestFiles. */
+  prFiles?: Record<number, string[]>;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -233,6 +238,14 @@ export class MockGitHubClient implements GitHubClient {
 
   async getIssue(_repo: RepoRef, n: number): Promise<IssueMeta> {
     return { number: n, title: `Issue #${n}`, body: 'mock issue', state: 'open' };
+  }
+
+  async listMergedPullRequests(_repo: RepoRef, limit: number): Promise<MergedPrMeta[]> {
+    return (this.opts.merged ?? []).slice(0, limit);
+  }
+
+  async listPullRequestFiles(_repo: RepoRef, n: number): Promise<string[]> {
+    return this.opts.prFiles?.[n] ?? [];
   }
 
   async currentLogin(): Promise<string> {

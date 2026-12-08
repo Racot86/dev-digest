@@ -1,6 +1,13 @@
 import type { CSSProperties } from "react";
 
 export const s = {
+  // Two columns on wide screens, stacked when narrow.
+  cards: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))",
+    gap: 20,
+    alignItems: "start",
+  } satisfies CSSProperties,
   descriptionBox: {
     border: "1px solid var(--border)",
     borderRadius: 8,
