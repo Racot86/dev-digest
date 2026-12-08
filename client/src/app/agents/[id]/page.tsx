@@ -12,7 +12,7 @@ import { AgentEditor } from "./_components/AgentEditor";
 import { useAgents, useAgent, useUpdateAgent } from "../../../lib/hooks/agents";
 import { ApiError } from "../../../lib/api";
 
-const VALID_TABS = ["config", "skills", "context"];
+const VALID_TABS = ["config", "skills", "context", "evals"];
 
 export default function AgentEditorPage() {
   const params = useParams<{ id: string }>();
@@ -28,6 +28,14 @@ export default function AgentEditorPage() {
   const setTab = (t: string) => {
     const sp = new URLSearchParams(search.toString());
     sp.set("tab", t);
+    router.replace(`/agents/${id}?${sp.toString()}`);
+  };
+
+  const caseId = search.get("case");
+  const setCase = (cid: string | null) => {
+    const sp = new URLSearchParams(search.toString());
+    if (cid) sp.set("case", cid);
+    else sp.delete("case");
     router.replace(`/agents/${id}?${sp.toString()}`);
   };
 
@@ -114,7 +122,7 @@ export default function AgentEditorPage() {
               </div>
             </div>
             <div style={{ flex: 1, minHeight: 0, overflow: "auto" }}>
-              <AgentEditor agent={agent} tab={tab} onTab={setTab} />
+              <AgentEditor agent={agent} tab={tab} onTab={setTab} caseId={caseId} onCaseChange={setCase} />
             </div>
           </div>
         )}

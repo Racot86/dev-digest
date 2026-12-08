@@ -83,6 +83,22 @@ export const s = {
     marginTop: 14,
     flexWrap: "wrap",
   } satisfies CSSProperties,
+  evalLink: {
+    display: "inline-flex",
+    alignItems: "center",
+    fontSize: 12.5,
+    fontWeight: 500,
+    color: "var(--accent)",
+    padding: "5px 9px",
+  } satisfies CSSProperties,
+  srOnly: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+  } satisfies CSSProperties,
   composer: {
     marginTop: 12,
     display: "flex",

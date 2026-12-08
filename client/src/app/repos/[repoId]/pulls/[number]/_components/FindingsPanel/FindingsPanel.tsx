@@ -6,7 +6,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { Toggle, EmptyState } from "@devdigest/ui";
 import type { FindingRecord, Severity } from "@devdigest/shared";
-import { FindingCard } from "../FindingCard";
+import { FindingCardEval } from "../FindingCard";
 import { useFindingAction } from "../../../../../../../lib/hooks/reviews";
 import { KEY_TO_ACTION } from "./constants";
 import { confidentFindings, countBySeverity, visibleFindings } from "./helpers";
@@ -18,12 +18,15 @@ export function FindingsPanel({
   prId,
   repoFullName,
   headSha,
+  agentId = null,
   targetFindingId = null,
 }: {
   findings: FindingRecord[];
   prId: string;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Agent that produced these findings (drives the eval-case action). */
+  agentId?: string | null;
   /** Finding to focus (scroll to + expand) on mount/param change. */
   targetFindingId?: string | null;
 }) {
@@ -106,7 +109,8 @@ export function FindingsPanel({
           <EmptyState icon="Filter" title={t("panel.noMatchTitle")} body={t("panel.noMatchBody")} />
         ) : (
           shown.map((f, i) => (
-            <FindingCard
+            <FindingCardEval
+              agentId={agentId}
               key={f.id}
               f={f}
               focused={i === focusIdx}

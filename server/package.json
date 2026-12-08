@@ -10,6 +10,8 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
+    "verify:l06": "vitest run test/eval-scoring.test.ts test/eval-versioning.test.ts test/eval-compare.test.ts test/eval-contract-parity.test.ts test/eval-curated-set.test.ts test/eval-case-input.test.ts test/eval-snapshot.test.ts test/eval-sensitivity-proxy.test.ts test/eval-routes.test.ts test/contracts.test.ts",
+    "verify:l06:it": "vitest run test/eval.it.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts"

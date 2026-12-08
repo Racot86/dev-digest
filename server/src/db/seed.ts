@@ -9,6 +9,7 @@ import {
   PERFORMANCE_REVIEWER_PROMPT,
   TEST_QUALITY_REVIEWER_PROMPT,
 } from './seed-prompts.js';
+import { seedEvalCases } from './seed-eval-cases.js';
 
 /** 4-line added hunk for PR #482's src/config.ts (new line 12 is the committed secret). */
 const CONFIG_PATCH = [
@@ -531,6 +532,9 @@ Flag tests where mocking undermines the test's validity.
       }
     }
   }
+
+  // ---- Curated eval cases for the Security Reviewer (idempotent) ----
+  await seedEvalCases(db, workspaceId);
 
   return { workspaceId, userId };
 }
