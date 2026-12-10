@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: repo-stars-fetch-retry
+expected_outcome: |
+  A hermetic vitest file that stubs only fetch, drives the retry back-off with fake timers, cleans up stubs and timers, and states the expected behaviour above every assertion.
+context:
+  scaffold_script: place-files.sh

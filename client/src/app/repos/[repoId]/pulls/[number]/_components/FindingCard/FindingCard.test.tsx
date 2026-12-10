@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord } from "@devdigest/shared";
+import evalCase from "../../../../../../../../messages/en/evalCase.json";
 import messages from "../../../../../../../../messages/en/prReview.json";
 import { FindingCard } from "./FindingCard";
 
@@ -28,7 +29,7 @@ const FINDING: FindingRecord = {
 
 function renderWithIntl(ui: React.ReactElement) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ prReview: messages }}>
+    <NextIntlClientProvider locale="en" messages={{ prReview: messages, evalCase }}>
       {ui}
     </NextIntlClientProvider>,
   );
@@ -63,5 +64,26 @@ describe("FindingCard (smoke, both themes)", () => {
     expect(screen.queryByText("src/config.ts:11")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Hardcoded Stripe secret key"));
     expect(screen.getByText("src/config.ts:11")).toBeInTheDocument();
+  });
+});
+
+describe("FindingCard eval action", () => {
+  const ACCEPTED = { ...FINDING, accepted_at: "2024-01-01T00:00:00Z" };
+
+  it("is hidden without evalAction, disabled with a reason when undecided, 'Open eval case' when one exists", () => {
+    const { rerender } = renderWithIntl(<FindingCard f={FINDING} defaultExpanded />);
+    expect(screen.queryByRole("button", { name: "Turn into eval case" })).not.toBeInTheDocument();
+
+    const wrap = (ui: React.ReactElement) => (
+      <NextIntlClientProvider locale="en" messages={{ prReview: messages, evalCase }}>{ui}</NextIntlClientProvider>
+    );
+    rerender(wrap(<FindingCard f={FINDING} defaultExpanded evalAction={{ agentId: "a1", existingCaseId: null }} />));
+    const btn = screen.getByRole("button", { name: "Turn into eval case" });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAccessibleDescription("Accept or dismiss the finding first");
+
+    rerender(wrap(<FindingCard f={ACCEPTED} defaultExpanded evalAction={{ agentId: "a1", existingCaseId: "c9" }} />));
+    expect(screen.queryByRole("button", { name: "Turn into eval case" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open eval case" })).toHaveAttribute("href", "/agents/a1?tab=evals&case=c9");
   });
 });

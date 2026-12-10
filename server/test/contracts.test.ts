@@ -11,12 +11,17 @@ import {
   SmartDiff,
   Conformance,
   Onboarding,
-  EvalRun,
   MemoryItem,
   RunTrace,
   Settings,
   Repo,
   PrDetail,
+  EvalCase,
+  EvalCaseInputSnapshot,
+  EvalCaseCreate,
+  EvalCasePatch,
+  EvalAgentConfigSnapshot,
+  EvalRun,
 } from '@devdigest/shared';
 
 /**
@@ -165,7 +170,7 @@ describe('AI contracts parse fixtures', () => {
     ).toThrow();
   });
 
-  it('Conformance / Onboarding / EvalRun / MemoryItem', () => {
+  it('Conformance / Onboarding / MemoryItem', () => {
     expect(() =>
       Conformance.parse({
         spec_id: 's1',
@@ -177,18 +182,6 @@ describe('AI contracts parse fixtures', () => {
     expect(() =>
       Onboarding.parse({
         sections: [{ kind: 'architecture', title: 'T', body: 'b', links: [] }],
-      }),
-    ).not.toThrow();
-    expect(() =>
-      EvalRun.parse({
-        recall: 0.82,
-        precision: 0.91,
-        citation_accuracy: 0.95,
-        traces_passed: 17,
-        traces_total: 20,
-        duration_ms: 12000,
-        cost_usd: 0.23,
-        per_trace: [{ name: 't01', pass: true, expected: 'x', actual: 'x' }],
       }),
     ).not.toThrow();
     expect(() =>
@@ -300,5 +293,117 @@ describe('PrBrief contract', () => {
 
   it('parses PrBriefResponse with a null brief', () => {
     expect(() => PrBriefResponse.parse({ brief: null, stale: false })).not.toThrow();
+  });
+});
+
+describe('Eval contracts', () => {
+  const input = { diff: 'diff --git a/x b/x', files: [], meta: {} };
+  const baseCase = {
+    id: 'c1',
+    agent_id: 'a1',
+    name: 'Hardcoded key',
+    expectation_kind: 'must_find',
+    file: 'src/config.ts',
+    start_line: 12,
+    end_line: 12,
+    severity: 'CRITICAL',
+    category: 'security',
+    input,
+    source_kind: 'finding',
+    source_finding_id: 'f1',
+    source_pr_id: 'p1',
+    source_head_sha: 'abc',
+    status: 'active',
+    notes: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+    last_outcome: { outcome: 'passed', run_id: 'r1', expected: 1, got: 1 },
+  };
+  const manual = {
+    source: 'manual' as const,
+    input,
+    name: 'n',
+    expectation_kind: 'must_find' as const,
+    file: 'a.ts',
+    start_line: 1,
+    end_line: 2,
+  };
+
+  it('a full EvalCase round-trips', () => {
+    // Contract: parsing a valid wire payload returns the same data.
+    expect(EvalCase.parse(baseCase)).toEqual(baseCase);
+  });
+
+  it('rejects invalid create fields', () => {
+    // Contract: name <= 120 chars, no NUL in file, lines >= 1, enum exact.
+    expect(() => EvalCaseCreate.parse({ ...manual, name: 'x'.repeat(121) })).toThrow();
+    expect(() => EvalCaseCreate.parse({ ...manual, file: 'a\0b' })).toThrow();
+    expect(() => EvalCaseCreate.parse({ ...manual, start_line: 0 })).toThrow();
+    expect(() => EvalCaseCreate.parse({ ...manual, expectation_kind: 'nope' })).toThrow();
+    expect(EvalCaseCreate.parse({ ...manual, name: 'x'.repeat(120) }).status).toBe('draft');
+  });
+
+  it('measures the diff in UTF-8 bytes, not UTF-16 units', () => {
+    // Contract: 262,145 'é' = 524,290 bytes (rejected); 524,288 ASCII bytes accepted.
+    const base = { files: [], meta: {} };
+    expect(() => EvalCaseInputSnapshot.parse({ ...base, diff: 'é'.repeat(262_145) })).toThrow();
+    expect(() => EvalCaseInputSnapshot.parse({ ...base, diff: 'a'.repeat(524_288) })).not.toThrow();
+  });
+
+  it('finding-sourced create strips a forged input', () => {
+    // Contract: the finding branch has no `input`; unknown keys are stripped.
+    const parsed = EvalCaseCreate.parse({
+      source: 'finding',
+      source_finding_id: '00000000-0000-4000-8000-000000000001',
+      name: 'n',
+      expectation_kind: 'must_find',
+      file: 'a.ts',
+      start_line: 1,
+      end_line: 1,
+      input,
+    });
+    expect('input' in parsed).toBe(false);
+  });
+
+  it('patch rejects input and source_finding_id', () => {
+    // Contract: the case input and provenance are immutable after save.
+    expect(() => EvalCasePatch.parse({ input })).toThrow();
+    expect(() => EvalCasePatch.parse({ source_finding_id: 'f' })).toThrow();
+    expect(EvalCasePatch.parse({ status: 'active' })).toEqual({ status: 'active' });
+  });
+
+  it('config snapshot has no credential-like keys', () => {
+    // Contract (AC-65): no key / token / secret field can exist in the snapshot shape.
+    const keys = [
+      ...Object.keys(EvalAgentConfigSnapshot.shape),
+      ...Object.keys(EvalAgentConfigSnapshot.shape.skills.element.shape),
+    ];
+    expect(keys.filter((k) => /key|token|secret/i.test(k))).toEqual([]);
+  });
+
+  it('EvalRun with metrics null parses', () => {
+    // Contract: a failed run carries null metrics.
+    expect(() =>
+      EvalRun.parse({
+        id: 'r',
+        agent_id: 'a',
+        agent_name: 'A',
+        status: 'failed',
+        provider: 'openai',
+        model: 'm',
+        prompt_version: 'p',
+        agent_version: 1,
+        dataset_version: 'd',
+        case_count: 1,
+        trials: 1,
+        metrics: null,
+        cost_usd: null,
+        tokens_in: 0,
+        tokens_out: 0,
+        started_at: '2026-01-01T00:00:00Z',
+        progress: { done: 0, total: 1 },
+        error: 'provider not configured',
+      }),
+    ).not.toThrow();
   });
 });

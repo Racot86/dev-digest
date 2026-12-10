@@ -30,6 +30,9 @@ queries and LLM provider seams.
   only permitted exception is adding a type export to a production `src/` file that is **strictly
   required to compile a test** and cannot be expressed any other way. Never refactor production code,
   never add or change error handling, never rename things in `src/`.
+- **Every test file starts with a `// Covers:` block.** The first lines of each test file are a
+  comment block that begins with `// Covers:` and lists, one per line, the behaviours the file
+  tests (e.g. `//   - an open review older than 7 days is stale`). Write it before the imports.
 - **Suspected bugs go in comments, not fixes.** If you notice a bug while writing a test, leave a
   `// TODO: suspected bug — <description>` comment in the test file and move on. Do not fix it.
 - **Backend test split — enforce it precisely:**

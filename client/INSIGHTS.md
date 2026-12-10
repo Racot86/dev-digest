@@ -39,6 +39,7 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - **2026-12-06** — The Files-changed deep link is a two-sided attribute contract: `FileCard` writes `data-diff-file={path}` on its root and `CodeLine` writes `data-diff-line={newNo}` on add/ctx rows only (deleted rows have none), and `useDiffTarget` reads exactly those. Renaming either attribute silently turns every deep link into a no-op (unknown file is deliberately not an error). Evidence: `client/src/components/diff-viewer/FileCard/FileCard.tsx:99`, `client/src/components/diff-viewer/CodeLine/CodeLine.tsx:56`.
 - **2026-12-06** — The vendored `Skeleton` and `Button` accept no `aria-busy`, so the PR Brief card puts `aria-busy` on the wrapper `<div>` around the skeleton + content and adds an `sr-only` `role="status"` text; tests find it with `document.querySelector('[aria-busy="true"]')`. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard/PrBriefCard.tsx:36`.
 
+- **2026-12-08** — Eval UI: the `@/components/eval` barrel does NOT export `EvalCaseModal`; import it from `@/components/eval/EvalCaseModal`. The Evals tab and `/eval/[agentId]` share run-start/polling (`useRunControl`) and history + drawer + compare (`RunHistorySection`) from `src/app/eval/_components/`; the `?case=` deep link is read in `agents/[id]/page.tsx` and passed down as `caseId`. Evidence: `client/src/components/eval/index.ts:1`, `client/src/app/eval/_components/useRunControl.ts:1`, `client/src/app/agents/[id]/page.tsx:15`.
 - **2026-12-10** — Runtime helpers/constants of a shared contract (e.g. `PROJECT_CONTEXT_TOKEN_BUDGET`, `groupPathsByKind`) are imported from the contract file itself (`@/vendor/shared/contracts/project-context`, which only imports `zod`), never from the `@devdigest/shared` barrel, so the barrel's `.js` re-exports stay out of the Next build. Evidence: `client/src/components/ContextBudgetWarning/ContextBudgetWarning.tsx:8`.
 
 ## Tool & Library Notes
@@ -88,3 +89,7 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 ## Open Questions
 
 - The homework text asks an empty level to show `0`, while the reference screenshot hides it. Implemented `0` (text wins); switch to hiding if the mentor prefers the screenshot.
+
+### 2026-12-08 — Eval Pipeline: correction to the eval entry above
+- The `@/components/eval` barrel **does** export `EvalCaseModal` (`src/components/eval/index.ts:9`), and `useRunControl` / `RunHistorySection` live in `src/components/eval/`, not `src/app/eval/_components/` — they were moved there so the AgentEditor Evals tab and the `/eval/[agentId]` page share them without a cross-route import.
+- Dialog key hooks (`RunDetailDrawer/useDialogKeys.ts`) must keep `onClose` in a ref: callers pass inline arrows, and the 3 s run-status poll re-renders the parent, so an `[ref, onClose]` effect would re-run and pull focus back to the first control every poll.

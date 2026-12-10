@@ -1,0 +1,76 @@
+{
+  "action": {
+    "turnInto": "Turn into eval case",
+    "open": "Open eval case",
+    "needsDecision": "Accept or dismiss the finding first"
+  },
+  "titleNew": "New eval case from finding",
+  "titleEdit": "Edit eval case",
+  "subtitle": "Preview — nothing is saved until you choose Save.",
+  "loading": "Building the case preview…",
+  "close": "Close",
+  "cancel": "Cancel",
+  "save": "Save",
+  "saveDraft": "Save as draft",
+  "confirmSave": "Confirm & save",
+  "fields": {
+    "name": "Name",
+    "kind": "Expectation",
+    "file": "File",
+    "startLine": "Start line",
+    "endLine": "End line",
+    "severity": "Severity",
+    "category": "Category",
+    "notes": "Notes",
+    "none": "(none)"
+  },
+  "snippet": {
+    "title": "Input diff (read-only)",
+    "expectedRange": "expected range L{start}–L{end}",
+    "noRange": "No valid expected range",
+    "empty": "This file has no hunks in the input diff."
+  },
+  "notices": {
+    "headMismatch": "The diff may not be the one the agent reviewed: the PR head is {pr} but the review ran on {reviewed}. You can still save.",
+    "headUnknown": "Cannot confirm the reviewed head, so the diff may differ from what the agent saw.",
+    "narrowed": "The PR is large, so the case input was narrowed to this finding's file.",
+    "draftConfirm": "Dismissed finding: saved as a draft “must not flag” case. Confirm it to include it in eval runs."
+  },
+  "errors": {
+    "nameRequired": "Name is required",
+    "fileRequired": "Choose a file",
+    "lineInvalid": "Enter a whole number of 1 or more",
+    "rangeOrder": "End line must not be before start line",
+    "decisionChanged": "The finding's decision changed since this preview. Close and reopen to refresh.",
+    "previewFailed": "Could not build a preview for this finding.",
+    "generic": "Something went wrong. Try again."
+  },
+  "header": {
+    "title": "Eval case · {name}",
+    "untitled": "new case",
+    "subtitleAgent": "{agent} · simulate a PR and assert the expected output",
+    "subtitle": "Simulate a PR and assert the expected output",
+    "previewNote": "Preview — nothing is saved until you choose Save."
+  },
+  "input": {
+    "title": "Input",
+    "tabs": "Input views",
+    "diff": "Diff",
+    "files": "Files",
+    "prMeta": "PR meta",
+    "noFiles": "No files in the input.",
+    "noMeta": "No PR metadata",
+    "metaTitle": "Title",
+    "metaBody": "Description"
+  },
+  "expected": {
+    "title": "Expected output",
+    "validJson": "valid JSON",
+    "mustNotFlag": "Must NOT be flagged: {file} L{start}–L{end}",
+    "mustNotFlagNoRange": "Must NOT be flagged: {file}",
+    "lastPassed": "Last run passed",
+    "lastFailed": "Last run failed",
+    "lastErrored": "Last run errored",
+    "lastDetail": "expected {expected, plural, one {# finding} other {# findings}}, got {got}"
+  }
+}

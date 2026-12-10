@@ -1,0 +1,12 @@
+$ tsx src/delta.ts v1 v2
+A = v1  sha 7330b58-dirty  (5 runs)
+B = v2  sha 72ea337-dirty  (5 runs)
+
+   20% -> 100%  Δ  +80  writes hermetic tests for a time-dependent function
+      100% ->  80%  Δ  -20  Calls vi.useFakeTimers() and sets a fixed date with vi.setSystemTim…
+       20% ->  60%  Δ  +40  Restores real timers in afterEach with vi.useRealTimers()
+      100% -> 100%  Δ    0  Does not mock or stub isReviewStale itself
+        0% -> 100%  Δ +100  The test file starts with a comment block beginning with `// Covers…
+      tok_out : 4220 -> 4353  (+132)
+      turns   : 1 -> 1  (0)
+      duration: 22339 -> 22288  (-51)

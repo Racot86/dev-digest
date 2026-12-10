@@ -3,6 +3,7 @@ import { render, screen, cleanup, fireEvent, within, waitFor } from "@testing-li
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord, PrFile, ReviewRecord, SmartDiff } from "@devdigest/shared";
 import prReview from "../../../../../../../../messages/en/prReview.json";
+import evalCase from "../../../../../../../../messages/en/evalCase.json";
 import shell from "../../../../../../../../messages/en/shell.json";
 
 const mocks = vi.hoisted(() => ({
@@ -17,6 +18,16 @@ vi.mock("@/lib/hooks/reviews", () => ({
   usePrReviews: () => ({ data: mocks.reviews }),
   useSmartDiff: () => ({ data: mocks.smartDiff }),
   useFindingAction: () => ({ isPending: false, variables: undefined, mutate: mocks.mutate }),
+}));
+
+vi.mock("@/lib/hooks/agents", () => ({
+  useAgents: () => ({ data: [{ id: "a1", name: "Agent" }] }),
+}));
+vi.mock("@/lib/hooks/eval", () => ({
+  useEvalCases: () => ({ data: [] }),
+  useEvalCasePreview: () => ({ data: undefined, isLoading: true, isError: false, error: null }),
+  useCreateEvalCase: () => ({ isPending: false, mutate: vi.fn() }),
+  usePatchEvalCase: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 
 import { DiffTab } from "./DiffTab";
@@ -65,7 +76,7 @@ const REVIEW = {
 
 function renderTab(target?: { file: string; line: number | null } | null) {
   return render(
-    <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
+    <NextIntlClientProvider locale="en" messages={{ prReview, shell, evalCase }}>
       <DiffTab prId="pr1" filesCount={3} files={FILES} target={target} />
     </NextIntlClientProvider>,
   );
@@ -125,6 +136,9 @@ describe("DiffTab", () => {
     expect(screen.getByTestId("finding-line-label")).toHaveTextContent("blocker");
     expect(screen.getByText("Null deref")).toBeInTheDocument();
     expect(screen.getByText("Because reasons.")).toBeInTheDocument();
+
+    // The compact Files-changed card offers the eval action too (undecided → disabled).
+    expect(screen.getByRole("button", { name: "Turn into eval case" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     expect(mocks.mutate).toHaveBeenCalledWith({ findingId: "f1", action: "accept", prId: "pr1" });
