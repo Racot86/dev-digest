@@ -1,22 +1,20 @@
 /**
  * Unit tests for documents.ts (AC-32/AC-33)
  *
- * readDocument and writeDocument delegate to the path-guard, so traversal
- * rejection is tested here via both functions. We use a real temp dir so
+ * readDocument delegates to the path-guard, so traversal
+ * rejection is tested here. We use a real temp dir so
  * path-guard's realpath calls work correctly.
  *
  * Contracts:
  *  - guarded read returns file text (AC-32)
- *  - write persists text; subsequent read returns new text (AC-33)
- *  - traversal path is refused for both read and write (AC-30 delegation)
- *  - write makes NO git operation (no calls to git.readFile / git.clone etc.)
+ *  - traversal path is refused for read (AC-30 delegation)
  */
 
 import { describe, it, expect, afterEach } from 'vitest';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { readDocument, writeDocument } from './documents.js';
+import { readDocument } from './documents.js';
 import { ValidationError } from '../../platform/errors.js';
 import type { GitClient, RepoRef } from '../../vendor/shared/adapters.js';
 
@@ -113,91 +111,13 @@ describe('readDocument', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// writeDocument
-// ---------------------------------------------------------------------------
-
-describe('writeDocument', () => {
-  it('persists text and subsequent read returns new text (AC-33)', async () => {
-    const root = await makeTmpDir();
-    const docsDir = path.join(root, 'docs');
-    await fs.mkdir(docsDir);
-    await fs.writeFile(path.join(docsDir, 'spec.md'), 'old content');
-
-    const git = makeGit(root);
-
-    // write new content
-    await writeDocument(git, REPO_REF, 'docs/spec.md', '# New spec\nUpdated');
-
-    // read it back and verify the new content is there
-    const updated = await fs.readFile(path.join(docsDir, 'spec.md'), 'utf8');
-    expect(updated).toBe('# New spec\nUpdated');
-  });
-
-  it('makes NO git call (no clone/sync/readFile) during a write (AC contract)', async () => {
-    const root = await makeTmpDir();
-    const docsDir = path.join(root, 'docs');
-    await fs.mkdir(docsDir);
-    await fs.writeFile(path.join(docsDir, 'spec.md'), 'original');
-
-    const git = makeGit(root);
-
-    await writeDocument(git, REPO_REF, 'docs/spec.md', 'updated');
-
-    // write must not trigger any git operation
-    expect(git.calls).toHaveLength(0);
-  });
-
-  it('rejects traversal path (../../etc/passwd) with ValidationError', async () => {
-    const root = await makeTmpDir();
-    const git = makeGit(root);
-
-    await expect(
-      writeDocument(git, REPO_REF, '../../etc/passwd', 'evil'),
-    ).rejects.toBeInstanceOf(ValidationError);
-  });
-
-  it('rejects absolute path (/etc/passwd) with ValidationError', async () => {
-    const root = await makeTmpDir();
-    const git = makeGit(root);
-
-    await expect(
-      writeDocument(git, REPO_REF, '/etc/passwd', 'evil'),
-    ).rejects.toBeInstanceOf(ValidationError);
-  });
-
-  it('allows writing a brand-new in-tree file (parent must exist)', async () => {
-    const root = await makeTmpDir();
-    const docsDir = path.join(root, 'docs');
-    await fs.mkdir(docsDir);
-    // docs/new.md does not exist yet — write should create it
-
-    const git = makeGit(root);
-    await writeDocument(git, REPO_REF, 'docs/new.md', '# Brand new');
-
-    const content = await fs.readFile(path.join(docsDir, 'new.md'), 'utf8');
-    expect(content).toBe('# Brand new');
-  });
-
-  it('throws when parent directory does not exist', async () => {
-    const root = await makeTmpDir();
-    const git = makeGit(root);
-    // parent dir "missing/" has not been created
-
-    await expect(
-      writeDocument(git, REPO_REF, 'missing/new.md', 'content'),
-    ).rejects.toThrow();
-  });
-});
-
 describe('document path allow-list', () => {
   it.each(['.git/config', '.git/hooks/pre-commit.md', 'docs/.hidden/x.md', 'node_modules/a/README.md', 'src/index.ts', 'README'])(
-    'refuses %s for read and write',
+    'refuses %s for read',
     async (p) => {
       const root = await makeTmpDir();
       const git = makeGit(root);
       await expect(readDocument(git, REPO_REF, p)).rejects.toBeInstanceOf(ValidationError);
-      await expect(writeDocument(git, REPO_REF, p, 'x')).rejects.toBeInstanceOf(ValidationError);
     },
   );
 });

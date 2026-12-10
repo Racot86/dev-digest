@@ -40,6 +40,7 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - **2026-12-06** — The vendored `Skeleton` and `Button` accept no `aria-busy`, so the PR Brief card puts `aria-busy` on the wrapper `<div>` around the skeleton + content and adds an `sr-only` `role="status"` text; tests find it with `document.querySelector('[aria-busy="true"]')`. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard/PrBriefCard.tsx:36`.
 
 - **2026-12-08** — Eval UI: the `@/components/eval` barrel does NOT export `EvalCaseModal`; import it from `@/components/eval/EvalCaseModal`. The Evals tab and `/eval/[agentId]` share run-start/polling (`useRunControl`) and history + drawer + compare (`RunHistorySection`) from `src/app/eval/_components/`; the `?case=` deep link is read in `agents/[id]/page.tsx` and passed down as `caseId`. Evidence: `client/src/components/eval/index.ts:1`, `client/src/app/eval/_components/useRunControl.ts:1`, `client/src/app/agents/[id]/page.tsx:15`.
+- **2026-12-10** — Runtime helpers/constants of a shared contract (e.g. `PROJECT_CONTEXT_TOKEN_BUDGET`, `groupPathsByKind`) are imported from the contract file itself (`@/vendor/shared/contracts/project-context`, which only imports `zod`), never from the `@devdigest/shared` barrel, so the barrel's `.js` re-exports stay out of the Next build. Evidence: `client/src/components/ContextBudgetWarning/ContextBudgetWarning.tsx:8`.
 
 ## Tool & Library Notes
 

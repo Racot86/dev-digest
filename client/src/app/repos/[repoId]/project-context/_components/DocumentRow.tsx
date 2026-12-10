@@ -1,33 +1,31 @@
 /* DocumentRow — one selectable item in the Project Context file list (left
    pane). Shows a file icon, filename, folder path (to disambiguate the many
-   same-named files such as README.md), and a bucket badge (top-level folder,
+   same-named files such as README.md), and a kind badge (spec/doc/insight/other,
    colour + text label for WCAG AA). Clicking selects the document. */
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import { Icon } from "@devdigest/ui";
-import type { DiscoveredDocument } from "@devdigest/shared";
+import type { DiscoveredDocument, DocumentKind } from "@devdigest/shared";
 
 // ---------------------------------------------------------------------------
 // Bucket badge
 // ---------------------------------------------------------------------------
 
-/** Per-bucket visual tokens. Colour + text label = WCAG 2.1 AA (not colour
- *  alone). The bucket is the document's top-level folder, so it is free-form:
- *  known folders get bespoke colours, anything else falls back to neutral. */
-const BUCKET_META: Record<string, { color: string; bg: string }> = {
-  specs: { color: "var(--accent-text)", bg: "var(--accent-bg)" },
-  docs: { color: "var(--ok)", bg: "color-mix(in srgb, var(--ok) 12%, transparent)" },
-  insights: { color: "var(--warn)", bg: "var(--warn-bg)" },
+/** Per-kind visual tokens. Colour + text label = WCAG 2.1 AA (not colour
+ *  alone). The kind (not the free-form top-level folder) is what the injected
+ *  prompt groups by, so it replaces the old bucket badge in the list. */
+const KIND_META: Record<DocumentKind, { color: string; bg: string }> = {
+  spec: { color: "var(--accent-text)", bg: "var(--accent-bg)" },
+  doc: { color: "var(--ok)", bg: "color-mix(in srgb, var(--ok) 12%, transparent)" },
+  insight: { color: "var(--warn)", bg: "var(--warn-bg)" },
+  other: { color: "var(--text-secondary)", bg: "var(--bg-surface)" },
 };
 
-const BUCKET_META_FALLBACK = {
-  color: "var(--text-secondary)",
-  bg: "var(--bg-surface)",
-};
-
-function BucketBadge({ bucket }: { bucket: string }) {
-  const meta = BUCKET_META[bucket] ?? BUCKET_META_FALLBACK;
+function KindBadge({ kind }: { kind: DocumentKind }) {
+  const t = useTranslations("projectContext");
+  const meta = KIND_META[kind] ?? KIND_META.other;
   return (
     <span
       style={{
@@ -45,7 +43,7 @@ function BucketBadge({ bucket }: { bucket: string }) {
         flexShrink: 0,
       }}
     >
-      {bucket}
+      {t(`kind.${kind}`)}
     </span>
   );
 }
@@ -95,7 +93,7 @@ export function DocumentRow({
         <span style={s.filename}>{filename}</span>
         {folder && <span style={s.folder}>{folder}</span>}
       </span>
-      <BucketBadge bucket={doc.bucket} />
+      <KindBadge kind={doc.kind} />
     </button>
   );
 }

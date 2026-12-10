@@ -31,6 +31,9 @@ const EnvSchema = z.object({
   // to disable all external-URL fetching org-wide (repo-file and github references
   // are unaffected by this flag).
   EXTERNAL_FETCH_ENABLED: z.string().optional(),
+  // Project Context: comma-separated directory names whose .md files are indexed
+  // (any depth). Empty/unset → the module default (specs,docs,insights).
+  PROJECT_CONTEXT_ROOTS: z.string().optional(),
   API_PORT: z.coerce.number().int().default(3001),
   // S2 (security hardening) — the API has no authentication, so it
   // binds to loopback by default. Binding anything wider (e.g. 0.0.0.0 inside
@@ -86,6 +89,8 @@ export type AppConfig = {
    * org-wide (repo-file and github references are unaffected).
    */
   externalFetchEnabled: boolean;
+  /** Raw PROJECT_CONTEXT_ROOTS (comma-separated); parsed by project-context/constants. */
+  projectContextRoots?: string;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -116,5 +121,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     embeddingsEnabled: parsed.EMBEDDINGS_ENABLED === 'true',
     repoIntelEnabled: parsed.REPO_INTEL_ENABLED !== 'false',
     externalFetchEnabled: parsed.EXTERNAL_FETCH_ENABLED !== 'false',
+    projectContextRoots: parsed.PROJECT_CONTEXT_ROOTS,
   };
 }

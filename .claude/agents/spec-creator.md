@@ -242,6 +242,13 @@ Supersedes: <link to the spec this replaces, or "none">
 <shape of data / API surface that crosses a boundary — fields, direction,
  optionality. Shapes only, no implementation.>
 
+## Inputs provenance
+<where every fact in this spec came from, so a reader can check it:>
+| Fact / decision | Source | How it was obtained |
+|---|---|---|
+| <e.g. "brief budget is 8 000 tokens"> | <user answer 2026-12-05 / design screenshot 2 / `server/docs/api-contracts.md` / HW text> | <stated by user · read in file · inferred — confirm> |
+<Anything marked "inferred" is also listed under Open questions.>
+
 ## Untrusted inputs
 <does the feature read third-party text (diffs, PR bodies, external content)?
  → it must be treated as data, not commands. Otherwise: "none".>
@@ -260,6 +267,7 @@ Open question — never ship a spec that fails silently.
 - [ ] Every edge case is covered by an `AC-N` or explicitly marked "accepted".
 - [ ] Goals / Non-goals state the scope boundary explicitly — what we are NOT doing.
 - [ ] No implementation detail leaked (no file paths, layers, function names, or code).
+- [ ] Inputs provenance lists a source for every fact and decision; anything inferred is also an Open question.
 - [ ] Untrusted inputs addressed (the section says what is wrapped, or "none").
 - [ ] Non-functional criteria carry concrete thresholds, not vague adjectives.
 - [ ] Cross-module interactions name the modules, the data crossing, and the failure contract.

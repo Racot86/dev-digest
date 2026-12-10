@@ -1,35 +1,31 @@
 /**
- * Guarded document read/write for clone working-tree files.
+ * Guarded document read for clone working-tree files.
  *
- * Both functions route through the T3 path-guard before any filesystem
- * operation, so the same AC-30 boundary covers Preview reads, Edit-save
- * writes, and run-time injection reads.
+ * Reading routes through the T3 path-guard before any filesystem operation,
+ * so the same AC-30 boundary covers Preview reads and run-time injection reads.
+ *
+ * There is deliberately NO write path: the clone mirrors the remote, so a
+ * resync would overwrite local edits (the UI Edit tab is a disabled stub).
  *
  * IMPORTANT: Do NOT replace these with `git.readFile(repo, path)` — that
  * method is unguarded (bare readFile without traversal/symlink checks).
- *
- * Write performs NO git operation (no add/commit/push). Uncommitted edits
- * to git-tracked files will be clobbered by the next `git reset --hard`
- * (a UI warning, not handled here — see T12/T13).
  */
 
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import type { GitClient, RepoRef } from '../../vendor/shared/adapters.js';
-import {
-  assertInsideClone,
-  assertInsideCloneForWrite,
-} from './path-guard.js';
+import { assertInsideClone } from './path-guard.js';
 import { ValidationError } from '../../platform/errors.js';
 import { EXCLUDED_DIR_NAMES } from './constants.js';
 
 const EXCLUDED_DIRS = new Set<string>(EXCLUDED_DIR_NAMES);
 
 /**
- * Only the files discovery can list may be read or written: a `.md` file with
- * no dot-segment (`.git`, `.github`, …) and no excluded vendor dir in its path.
- * Without this, a save to `.git/config` or `.git/hooks/*` would let a request
- * plant commands that the next `git` call in the clone runs on the host.
+ * Read guard: a `.md` file with no dot-segment (`.git`, `.github`, …) and no
+ * excluded dir in its path. Deliberately broader than discovery's roots, so a
+ * document attached before roots were configured (e.g. a root README) still
+ * resolves at review time instead of silently going missing.
+ * Without this, `.git/config` and other tooling files in the clone would be
+ * readable through the API.
  */
 export function assertDocumentPath(relPath: string): void {
   const segments = relPath.split(/[\\/]+/).filter((s) => s.length > 0);
@@ -68,54 +64,4 @@ export async function readDocument(
   const validatedPath = await assertInsideClone(cloneRoot, filePath);
 
   return fs.readFile(validatedPath, 'utf8');
-}
-
-/**
- * Write text to a file in the clone working tree.
- *
- * Resolves `cloneRoot` via `git.clonePathFor(repoRef)`, validates the path
- * through `assertInsideCloneForWrite` (tolerates a not-yet-existing target
- * file but still blocks traversal and symlinked parent dirs outside the
- * clone), then writes the content as UTF-8.
- *
- * The parent directory of the target **must already exist** — this function
- * does not create intermediate directories.  If the parent is absent the
- * underlying `fs.writeFile` will throw an ENOENT error so the caller can
- * surface a clear save-failure to the user (AC requirement: do not silently
- * swallow write errors).
- *
- * No git operation is performed (no add/commit/push).
- *
- * @throws {ValidationError}   if `filePath` is absolute, contains `..`, or
- *                             resolves outside the clone root (symlink escape).
- * @throws {Error}             if the parent directory does not exist or the
- *                             file is not writable.
- */
-export async function writeDocument(
-  git: GitClient,
-  repoRef: RepoRef,
-  filePath: string,
-  text: string,
-): Promise<void> {
-  assertDocumentPath(filePath);
-  const cloneRoot = git.clonePathFor(repoRef);
-
-  // assertInsideCloneForWrite realpaths the parent dir when the target file
-  // does not yet exist — this allows brand-new files while blocking symlinked
-  // parents that point outside the clone root.
-  const validatedPath = await assertInsideCloneForWrite(cloneRoot, filePath);
-
-  // Verify the parent directory exists; fs.writeFile would throw ENOENT
-  // anyway, but we provide an explicit message so callers can surface a
-  // clearer save-failure rather than a raw ENOENT.
-  const parentDir = path.dirname(validatedPath);
-  try {
-    await fs.access(parentDir);
-  } catch {
-    throw new Error(
-      `Cannot write "${filePath}": parent directory does not exist (${parentDir})`,
-    );
-  }
-
-  await fs.writeFile(validatedPath, text, 'utf8');
 }
