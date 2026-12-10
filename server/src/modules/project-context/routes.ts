@@ -1,7 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { SaveDocumentBody } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { NotFoundError, ValidationError } from '../../platform/errors.js';
@@ -11,7 +10,7 @@ import { ProjectContextService } from './service.js';
  * T7 — project-context module routes.
  *   GET  /repos/:id/project-context                      → { documents, summary }
  *   GET  /repos/:id/project-context/document?path=...    → DocumentContent
- *   PUT  /repos/:id/project-context/document             → DocumentContent
+ *   POST /repos/:id/project-context/reindex              → { documents, summary } (fresh)
  */
 
 const DocumentPathQuery = z.object({
@@ -49,23 +48,13 @@ export default async function projectContextRoutes(appBase: FastifyInstance) {
     },
   );
 
-  /** Save (overwrite) a document in the clone working tree. */
-  app.put(
-    '/repos/:id/project-context/document',
-    { schema: { params: IdParams, body: SaveDocumentBody } },
+  /** Drop the cached index and rescan the clone; same shape as the GET list. */
+  app.post(
+    '/repos/:id/project-context/reindex',
+    { schema: { params: IdParams } },
     async (req) => {
       const { workspaceId } = await getContext(app.container, req);
-      try {
-        return await service.saveDocument(
-          workspaceId,
-          req.params.id,
-          req.body.path,
-          req.body.text,
-        );
-      } catch (err) {
-        if (err instanceof ValidationError) throw err;
-        throw err;
-      }
+      return service.reindexForRepo(workspaceId, req.params.id);
     },
   );
 }

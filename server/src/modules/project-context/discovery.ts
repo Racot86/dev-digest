@@ -1,10 +1,11 @@
 /**
  * Project-context discovery — filesystem walker.
  *
- * Walks a repo clone working tree ONCE and returns EVERY `.md` file in it,
- * except files inside an excluded directory: any dot-directory (`.claude`,
- * `.git`, `.github`, …) or a vendor dir named in `EXCLUDED_DIR_NAMES`
- * (`node_modules`). Each document is badged by its **top-level folder** (the
+ * Walks a repo clone working tree ONCE and returns the `.md` files that belong
+ * to the project context: a directory segment in the configured `roots`
+ * (any depth) or the file name `INSIGHTS.md`. Directories pruned: every
+ * dot-directory (`.claude`, `.git`, `.github`, …) and `EXCLUDED_DIR_NAMES`
+ * (`node_modules`, `dist`, `build`, `coverage`). Each document is badged by its **top-level folder** (the
  * first segment of its repo-relative path), or `ROOT_BUCKET` ("root") when it
  * sits at the repo root.
  *
@@ -31,7 +32,8 @@ import type {
   DiscoveredDocument,
   DiscoverySummary,
 } from '@devdigest/shared';
-import { EXCLUDED_DIR_NAMES, ROOT_BUCKET } from './constants.js';
+import { documentKind } from '@devdigest/shared';
+import { EXCLUDED_DIR_NAMES, INSIGHTS_FILE_NAME, ROOT_BUCKET } from './constants.js';
 
 export interface DiscoveryResult {
   documents: DiscoveredDocument[];
@@ -50,11 +52,21 @@ function isExcludedDir(name: string): boolean {
   return name.startsWith('.') || EXCLUDED_DIRS.has(name);
 }
 
+/** True when a repo-relative POSIX path belongs to the project context. */
+function isContextFile(relPath: string, roots: ReadonlySet<string>): boolean {
+  const segments = relPath.split('/');
+  const file = segments[segments.length - 1] ?? '';
+  if (file === INSIGHTS_FILE_NAME) return true;
+  return segments.slice(0, -1).some((seg) => roots.has(seg));
+}
+
 /**
  * Walk `cloneRoot` once and return discovered markdown documents.
  *
  * @param cloneRoot - Absolute path to the repo clone working tree, or null
  *   when no clone is available.
+ * @param roots - Directory names whose `.md` files are indexed at any depth
+ *   (see `parseContextRoots` / `DEFAULT_CONTEXT_ROOTS`).
  * @param tokenizer - Injected token counter. Estimation uses the byte-size
  *   heuristic so no file body is read; the tokenizer is used for API
  *   consistency and to ensure the figure matches run-trace token counts.
@@ -62,6 +74,7 @@ function isExcludedDir(name: string): boolean {
 export async function discover(
   cloneRoot: string | null,
   tokenizer: Tokenizer,
+  roots: readonly string[],
 ): Promise<DiscoveryResult> {
   const refreshed_at = new Date().toISOString();
 
@@ -77,7 +90,7 @@ export async function discover(
     return emptyResult(refreshed_at);
   }
 
-  const documents = await walkClone(cloneRoot, tokenizer);
+  const documents = await walkClone(cloneRoot, tokenizer, new Set(roots));
 
   // Sort deterministically by repo-relative path (stable on repeat runs).
   documents.sort((a, b) => a.path.localeCompare(b.path));
@@ -122,9 +135,10 @@ function emptyResult(refreshed_at: string): DiscoveryResult {
 async function walkClone(
   cloneRoot: string,
   tokenizer: Tokenizer,
+  roots: ReadonlySet<string>,
 ): Promise<DiscoveredDocument[]> {
   const results: DiscoveredDocument[] = [];
-  await walkDir(cloneRoot, cloneRoot, tokenizer, results);
+  await walkDir(cloneRoot, cloneRoot, tokenizer, roots, results);
   return results;
 }
 
@@ -132,6 +146,7 @@ async function walkDir(
   cloneRoot: string,
   dir: string,
   tokenizer: Tokenizer,
+  roots: ReadonlySet<string>,
   results: DiscoveredDocument[],
 ): Promise<void> {
   let entries: Dirent[];
@@ -151,10 +166,11 @@ async function walkDir(
       // Prune dot-directories (.claude/.git/.github/…) and vendor dirs anywhere
       // in the tree.
       if (isExcludedDir(entry.name)) continue;
-      tasks.push(walkDir(cloneRoot, fullPath, tokenizer, results));
+      tasks.push(walkDir(cloneRoot, fullPath, tokenizer, roots, results));
     } else if (entry.isFile() && entry.name.endsWith('.md')) {
-      // Collect every .md file that survived directory pruning above.
+      // Collect .md files that survived pruning and sit under a context root.
       const relPath = toPosix(path.relative(cloneRoot, fullPath));
+      if (!isContextFile(relPath, roots)) continue;
       const bucket = topLevelBucket(relPath);
       tasks.push(
         collectDocument(fullPath, relPath, bucket, tokenizer, results),
@@ -197,6 +213,7 @@ async function collectDocument(
   results.push({
     path: normalizedPath,
     bucket,
+    kind: documentKind(normalizedPath),
     estimated_tokens,
   });
 }

@@ -9,6 +9,10 @@ import type { Skill, DiscoveredDocument } from "@devdigest/shared";
 import { useProjectContext } from "@/lib/hooks/projectContext";
 import { useSetSkillDocs } from "@/lib/hooks/projectContext";
 import { useActiveRepo } from "@/lib/repo-context";
+import { ContextBudgetWarning } from "@/components/ContextBudgetWarning";
+// Runtime helpers: import the contract file directly, not the `@devdigest/shared`
+// barrel (its `.js` re-exports break the Next build).
+import { groupPathsByKind } from "@/vendor/shared/contracts/project-context";
 
 // Bucket colour mapping — mirrors the agent ContextTab convention
 const BUCKET_COLOR: Record<string, string> = {
@@ -17,12 +21,22 @@ const BUCKET_COLOR: Record<string, string> = {
   insights: "var(--warn)",
 };
 
-/** Derive the "serializes as" contribution text for the attached paths. */
+const KIND_HEADING = {
+  spec: "Specs",
+  doc: "Docs",
+  insight: "Insights",
+  other: "Other",
+} as const;
+
+/** Derive the "serializes as" contribution text: grouped by kind, mirroring the server injection. */
 function buildContribution(attachedPaths: string[]): string {
   if (attachedPaths.length === 0) return "";
-  const lines = ["## Project context", ""];
-  for (const p of attachedPaths) {
-    lines.push(`- ${p}`);
+  const lines = ["## Project context"];
+  for (const group of groupPathsByKind(attachedPaths)) {
+    lines.push("", `### ${KIND_HEADING[group.kind]}`);
+    for (const p of group.paths) {
+      lines.push(`- [${group.kind}] ${p}`);
+    }
   }
   return lines.join("\n");
 }
@@ -178,6 +192,8 @@ export function ContextTab({ skill }: { skill: Skill }) {
           {t("context.saveError")}
         </p>
       )}
+
+      <ContextBudgetWarning attachedPaths={attachedPaths} documents={allDocs} />
 
       {/* Inheritance note (AC-15) */}
       <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>

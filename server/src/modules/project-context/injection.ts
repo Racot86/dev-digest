@@ -10,6 +10,25 @@
  * already been filtered to only enabled/loaded skills by the caller (T10).
  */
 
+import { documentKind, groupPathsByKind, type DocumentKind } from '@devdigest/shared';
+
+/**
+ * Order resolved spec paths for the prompt: grouped spec → doc → insight →
+ * other, keeping the resolveSpecPaths order within each kind.
+ */
+export function orderSpecPathsByKind(paths: readonly string[]): string[] {
+  return groupPathsByKind(paths).flatMap((g) => g.paths);
+}
+
+/**
+ * Prefix a document's text with a `[<kind>] <path>` header line and a blank
+ * line. The text stays RAW — reviewer-core wraps it as untrusted.
+ */
+export function formatSpecText(path: string, text: string): string {
+  const kind: DocumentKind = documentKind(path);
+  return `[${kind}] ${path}\n\n${text}`;
+}
+
 /**
  * Build the ordered, deduped list of repo-relative spec paths to inject.
  *

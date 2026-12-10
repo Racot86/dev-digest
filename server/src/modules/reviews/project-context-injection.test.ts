@@ -25,7 +25,7 @@ import { reviewPullRequest } from '@devdigest/reviewer-core';
 import { groundFindings } from '@devdigest/reviewer-core';
 import { parseUnifiedDiff } from '../../adapters/git/diff-parser.js';
 import { MockLLMProvider } from '../../adapters/mocks.js';
-import { resolveSpecPaths } from '../project-context/injection.js';
+import { resolveSpecPaths, orderSpecPathsByKind, formatSpecText } from '../project-context/injection.js';
 import { readDocument } from '../project-context/documents.js';
 import type { GitClient, RepoRef } from '../../vendor/shared/adapters.js';
 import type { Finding } from '@devdigest/shared';
@@ -126,10 +126,10 @@ async function loadSpecTexts(
   const readPaths: string[] = [];
   const missingPaths: string[] = [];
 
-  for (const p of paths) {
+  for (const p of orderSpecPathsByKind(paths)) {
     try {
       const text = await readDocument(git, repoRef, p);
-      specTexts.push(text);
+      specTexts.push(formatSpecText(p, text));
       readPaths.push(p);
     } catch {
       missingPaths.push(p);
@@ -384,5 +384,34 @@ describe('project-context spec injection', () => {
     expect(ground.kept).toHaveLength(1);
     expect(ground.kept[0]!.id).toBe('f1');
     expect(ground.dropped).toHaveLength(0);
+  });
+
+  it('groups specs by kind (spec → doc → insight → other) with a [kind] path header', async () => {
+    const root = await makeTmpDir();
+    for (const [rel, body] of [
+      ['insights/i.md', 'INSIGHT BODY'],
+      ['docs/d.md', 'DOC BODY'],
+      ['specs/s2.md', 'SPEC2 BODY'],
+      ['specs/s1.md', 'SPEC1 BODY'],
+      ['README.md', 'OTHER BODY'],
+    ] as const) {
+      await fs.mkdir(path.dirname(path.join(root, rel)), { recursive: true });
+      await fs.writeFile(path.join(root, rel), body);
+    }
+    const git = makeGit(root);
+    const resolved = resolveSpecPaths({
+      agentPaths: ['insights/i.md', 'docs/d.md', 'specs/s2.md', 'README.md', 'specs/missing.md'],
+      loadedSkills: [{ paths: ['specs/s1.md'] }],
+    });
+
+    const { specTexts, readPaths, missingPaths } = await loadSpecTexts(git, REPO_REF, resolved);
+
+    // spec first (resolve order kept inside a kind), then doc, insight, other
+    expect(readPaths).toEqual(['specs/s2.md', 'specs/s1.md', 'docs/d.md', 'insights/i.md', 'README.md']);
+    // unreadable path is still bookkept as missing
+    expect(missingPaths).toEqual(['specs/missing.md']);
+    // each text carries the header line, a blank line, then the raw body
+    expect(specTexts[0]).toBe('[spec] specs/s2.md\n\nSPEC2 BODY');
+    expect(specTexts[4]).toBe('[other] README.md\n\nOTHER BODY');
   });
 });

@@ -1,5 +1,5 @@
 /* hooks/projectContext.ts — React Query hooks for Project Context discovery,
-   document Preview/Edit, and attach-doc persistence for agents and skills. */
+   document Preview, reindex, and attach-doc persistence for agents and skills. */
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -33,7 +33,7 @@ export function useProjectContext(repoId: string | null | undefined) {
 }
 
 // ---------------------------------------------------------------------------
-// Document Preview / Edit
+// Document Preview / Reindex
 // ---------------------------------------------------------------------------
 
 /**
@@ -55,20 +55,21 @@ export function useDocument(
 }
 
 /**
- * Save edited document text back to the clone working tree.
- * On success the cache entry for ['project-document', repoId, path] is updated
- * so subsequent reads reflect the saved text without a re-fetch.
+ * Re-run discovery on the server (the clone is a mirror of the remote, so this
+ * is how out-of-band edits show up). The answer has the same shape as the list
+ * query, so it is written straight into that cache; cached document texts are
+ * invalidated because their content may have changed.
  */
-export function useSaveDocument(repoId: string | null | undefined) {
+export function useReindexProjectContext(repoId: string | null | undefined) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { path: string; text: string }) =>
-      api.put<DocumentContent>(
-        `/repos/${repoId}/project-context/document`,
-        body
+    mutationFn: () =>
+      api.post<{ documents: DiscoveredDocument[]; summary: DiscoverySummary }>(
+        `/repos/${repoId}/project-context/reindex`
       ),
     onSuccess: (data) => {
-      qc.setQueryData(["project-document", repoId, data.path], data);
+      qc.setQueryData(["project-context", repoId], data);
+      qc.invalidateQueries({ queryKey: ["project-document", repoId] });
     },
   });
 }

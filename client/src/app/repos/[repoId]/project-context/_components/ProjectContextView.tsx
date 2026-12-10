@@ -1,6 +1,6 @@
 /* ProjectContextView — master/detail layout for /repos/:repoId/project-context.
    Left pane: the discovered-document file list + summary footer.
-   Right pane: the selected document's Preview/Edit panel. */
+   Right pane: toolbar (Download / Reindex) + the selected document's panel. */
 "use client";
 
 import React from "react";
@@ -10,6 +10,7 @@ import { useActiveRepo } from "@/lib/repo-context";
 import { useProjectContext } from "@/lib/hooks/projectContext";
 import { DocumentRow } from "./DocumentRow";
 import { DocumentPanel } from "./DocumentPanel";
+import { ProjectContextToolbar } from "./ProjectContextToolbar";
 import type { DiscoveredDocument } from "@devdigest/shared";
 
 // ---------------------------------------------------------------------------
@@ -81,6 +82,7 @@ export function ProjectContextView({ repoId }: { repoId: string }) {
     return (
       <div style={s.page}>
         <Header title={t("page.title")} subtitle={repoName} />
+        <ProjectContextToolbar repoId={repoId} doc={null} />
         <EmptyState icon="Folder" title={t("notAvailable.title")} body={t("notAvailable.body")} />
       </div>
     );
@@ -91,6 +93,7 @@ export function ProjectContextView({ repoId }: { repoId: string }) {
     return (
       <div style={s.page}>
         <Header title={t("page.title")} subtitle={repoName} />
+        <ProjectContextToolbar repoId={repoId} doc={null} />
         <EmptyState icon="FileText" title={t("empty.title")} body={t("empty.body")} />
       </div>
     );
@@ -130,11 +133,14 @@ export function ProjectContextView({ repoId }: { repoId: string }) {
 
       {/* Right pane — selected document */}
       <section style={s.detailPane}>
-        {selectedDoc ? (
-          <DocumentPanel key={selectedDoc.path} repoId={repoId} doc={selectedDoc} />
-        ) : (
-          <div style={s.selectPrompt}>{t("panel.selectPrompt")}</div>
-        )}
+        <ProjectContextToolbar repoId={repoId} doc={selectedDoc} />
+        <div style={s.detailBody}>
+          {selectedDoc ? (
+            <DocumentPanel key={selectedDoc.path} repoId={repoId} doc={selectedDoc} />
+          ) : (
+            <div style={s.selectPrompt}>{t("panel.selectPrompt")}</div>
+          )}
+        </div>
       </section>
     </div>
   );
@@ -210,6 +216,13 @@ const s = {
   detailPane: {
     flex: 1,
     minWidth: 0,
+    minHeight: 0,
+    display: "flex",
+    flexDirection: "column" as const,
+  } satisfies React.CSSProperties,
+
+  detailBody: {
+    flex: 1,
     minHeight: 0,
   } satisfies React.CSSProperties,
 

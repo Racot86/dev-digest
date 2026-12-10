@@ -1,17 +1,14 @@
 /* DocumentPanel — right pane of the Project Context master/detail layout.
-   Shows the selected document: a Preview/Edit toggle, a "Used by N agents"
-   count, and the rendered markdown (Preview) or a keyboard-operable textarea
-   (Edit). Edit shows a resync-clobber warning (AC-34) and a Save button that
-   calls useSaveDocument and surfaces failures (never silently drops). */
+   Shows the selected document: a Preview tab, a disabled Edit tab (a stub —
+   the clone mirrors the remote, so a resync would overwrite local edits), a
+   "Used by N agents" count, and the rendered markdown. */
 "use client";
 
 import React from "react";
 import { useTranslations } from "next-intl";
-import { Button, Markdown, Skeleton, Icon } from "@devdigest/ui";
-import { useDocument, useSaveDocument } from "@/lib/hooks/projectContext";
+import { Markdown, Skeleton, Icon } from "@devdigest/ui";
+import { useDocument } from "@/lib/hooks/projectContext";
 import type { DiscoveredDocument } from "@devdigest/shared";
-
-type Tab = "preview" | "edit";
 
 export function DocumentPanel({
   repoId,
@@ -22,26 +19,7 @@ export function DocumentPanel({
 }) {
   const t = useTranslations("projectContext");
 
-  const [tab, setTab] = React.useState<Tab>("preview");
-
   const { data, isLoading, isError } = useDocument(repoId, doc.path);
-
-  // Edit buffer: null until the user types, so it shows the loaded text without
-  // an effect and is never overwritten by later cache updates (the parent keys
-  // this panel by path, so state is per document).
-  const [draft, setDraft] = React.useState<string | null>(null);
-  const editText = draft ?? data?.text ?? "";
-
-  const save = useSaveDocument(repoId);
-  // Save state is derived from the mutation; "saved" only while the buffer still equals what was saved.
-  const saving = save.isPending;
-  const saved = save.isSuccess && save.variables?.text === editText;
-  const saveErrorMsg = save.error instanceof Error ? save.error.message : String(save.error ?? "");
-
-  const handleSave = () => {
-    if (saving) return;
-    save.mutate({ path: doc.path, text: editText });
-  };
 
   const filename = doc.path.includes("/")
     ? doc.path.slice(doc.path.lastIndexOf("/") + 1)
@@ -49,24 +27,21 @@ export function DocumentPanel({
 
   return (
     <div style={s.panel}>
-      {/* Header: filename + Preview/Edit toggle + Used by N agents */}
+      {/* Header: filename + Preview/Edit tabs + Used by N agents */}
       <div style={s.header}>
         <div style={s.headerLeft}>
           <span style={s.filename}>{filename}</span>
           <div style={s.tabBar} role="tablist" aria-label={filename}>
-            <button
-              role="tab"
-              aria-selected={tab === "preview"}
-              style={tabStyle(tab === "preview")}
-              onClick={() => setTab("preview")}
-            >
+            <button role="tab" aria-selected style={tabStyle(true)}>
               {t("edit.tabPreview")}
             </button>
             <button
               role="tab"
-              aria-selected={tab === "edit"}
-              style={tabStyle(tab === "edit")}
-              onClick={() => setTab("edit")}
+              aria-selected={false}
+              disabled
+              aria-describedby="project-context-edit-hint"
+              title={t("edit.disabledHint")}
+              style={{ ...tabStyle(false), opacity: 0.5, cursor: "not-allowed" }}
             >
               {t("edit.tabEdit")}
             </button>
@@ -81,6 +56,10 @@ export function DocumentPanel({
         )}
       </div>
 
+      <div id="project-context-edit-hint" style={s.hint}>
+        {t("edit.disabledHint")}
+      </div>
+
       {/* Body */}
       <div style={s.body}>
         {isLoading ? (
@@ -91,56 +70,10 @@ export function DocumentPanel({
           </div>
         ) : isError ? (
           <p style={s.errorText}>{t("preview.loadError")}</p>
-        ) : tab === "preview" ? (
-          <Markdown>{data?.text}</Markdown>
         ) : (
-          <textarea
-            aria-label={t("edit.textareaLabel")}
-            value={editText}
-            onChange={(e) => {
-              setDraft(e.target.value);
-            }}
-            style={s.textarea}
-            spellCheck={false}
-          />
+          <Markdown>{data?.text}</Markdown>
         )}
       </div>
-
-      {/* Edit footer: resync warning + save status + Save */}
-      {tab === "edit" && (
-        <div style={s.footer}>
-          <div style={s.resyncWarning} role="alert">
-            {t("edit.resyncWarning")}
-          </div>
-          <div style={s.footerActions}>
-            <span
-              aria-live="polite"
-              aria-label={t("edit.saveStatus")}
-              style={{
-                fontSize: 12,
-                color: save.isError ? "var(--crit)" : "var(--text-secondary)",
-              }}
-            >
-              {saving
-                ? t("edit.saving")
-                : save.isError
-                  ? t("edit.saveError", { message: saveErrorMsg })
-                  : saved
-                    ? t("edit.saved")
-                    : ""}
-            </span>
-            <Button
-              kind="primary"
-              size="sm"
-              onClick={handleSave}
-              loading={saving}
-              disabled={saving}
-            >
-              {t("edit.saveButton")}
-            </Button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
@@ -230,44 +163,11 @@ const s = {
     margin: 0,
   } satisfies React.CSSProperties,
 
-  textarea: {
-    width: "100%",
-    minHeight: "100%",
-    height: "100%",
-    resize: "none" as const,
-    padding: "10px 12px",
-    fontSize: 13,
-    lineHeight: 1.6,
-    fontFamily: "var(--font-mono, monospace)",
-    color: "var(--text-primary)",
-    background: "var(--bg-primary)",
-    border: "1px solid var(--border-strong)",
-    borderRadius: 6,
-    outline: "none",
-    boxSizing: "border-box" as const,
-  } satisfies React.CSSProperties,
-
-  footer: {
-    display: "flex",
-    flexDirection: "column" as const,
-    gap: 8,
-    padding: "12px 24px",
-    borderTop: "1px solid var(--border)",
-  } satisfies React.CSSProperties,
-
-  resyncWarning: {
+  hint: {
     fontSize: 12,
-    color: "var(--warn)",
-    background: "var(--warn-bg)",
-    padding: "6px 10px",
-    borderRadius: 5,
+    color: "var(--text-muted)",
+    padding: "8px 24px",
+    borderBottom: "1px solid var(--border)",
     lineHeight: 1.4,
-  } satisfies React.CSSProperties,
-
-  footerActions: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    gap: 10,
   } satisfies React.CSSProperties,
 };

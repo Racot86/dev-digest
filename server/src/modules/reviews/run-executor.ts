@@ -9,8 +9,8 @@ import { REVIEW_STRATEGY } from './constants.js';
 import { taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
 import { IntentService } from '../intent/service.js';
-import { resolveSpecPaths } from '../project-context/injection.js';
 import { readDocument } from '../project-context/documents.js';
+import { formatSpecText, orderSpecPathsByKind, resolveSpecPaths } from '../project-context/injection.js';
 
 /** Thrown by a run when the user cancels it mid-flight (between map files). */
 export class RunCancelledError extends Error {
@@ -263,10 +263,11 @@ export class ReviewRunExecutor {
       // readPaths and missing are declared above the try block so the catch
       // can include them in the failure trace.
       const repoRef = { owner: repo.owner, name: repo.name };
-      for (const p of specPaths) {
+      // Group spec → doc → insight → other (stable within a kind).
+      for (const p of orderSpecPathsByKind(specPaths)) {
         try {
           const text = await readDocument(this.container.git, repoRef, p);
-          specTexts.push(text);
+          specTexts.push(formatSpecText(p, text));
           readPaths.push(p);
         } catch {
           // Fail-soft (AC-22): stale/unreadable/guard-refused/clone-absent paths

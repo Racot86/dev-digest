@@ -20,6 +20,7 @@ import {
 import type { DiscoveredDocument } from "@devdigest/shared";
 import { useProjectContext, useSetAgentDocs, useDocument } from "@/lib/hooks/projectContext";
 import { useRepos } from "@/lib/hooks/core";
+import { ContextBudgetWarning } from "@/components/ContextBudgetWarning";
 
 const BUCKET_COLOR: Record<string, string> = {
   specs: "var(--accent)",
@@ -255,6 +256,8 @@ export function ContextTab({ agentId, attachedDocPaths }: { agentId: string; att
           {t("context.saveError")}
         </p>
       )}
+
+      <ContextBudgetWarning attachedPaths={attachedPaths} documents={allDocs} />
 
       {/* Token estimate + untrusted note (AC-11) */}
       {attachedPaths.length > 0 && (

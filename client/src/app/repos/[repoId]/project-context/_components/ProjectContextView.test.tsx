@@ -1,10 +1,10 @@
 /* ProjectContextView.test.tsx — hermetic unit tests for the master/detail layout.
-   Covers: file-list bucket badges (top-level folder, colour + text label),
-   summary footer (count + tokens + time, NO chunk/index wording), auto-selected
-   first document rendering markdown, Edit tab textarea + Save mutation with
-   success/failure, resync warning, "Used by N agents", clone-absent state. */
+   Covers: file-list kind badges (colour + text label), summary footer (count +
+   tokens + time, NO chunk/index wording), auto-selected first document rendering
+   markdown, disabled Edit tab with explanation, Download (selected document as
+   a .md blob), Reindex mutation, "Used by N agents", clone-absent state. */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, cleanup, act } from "@testing-library/react";
+import { render, screen, cleanup } from "@testing-library/react";
 import { fireEvent } from "@testing-library/react";
 import React from "react";
 
@@ -25,12 +25,15 @@ vi.mock("next-intl", () => ({
       "preview.loadError": "Could not load document.",
       "edit.tabPreview": "Preview",
       "edit.tabEdit": "Edit",
-      "edit.saveButton": "Save",
-      "edit.saving": "Saving…",
-      "edit.saved": "Saved",
-      "edit.textareaLabel": "Edit document markdown",
-      "edit.resyncWarning": "Warning: a repository resync will overwrite unsaved edits.",
-      "edit.saveStatus": "Save status",
+      "edit.disabledHint": "Editing is disabled: a resync would overwrite local edits. Reindex after editing in your repo.",
+      "toolbar.label": "Document actions",
+      "toolbar.download": "Download",
+      "toolbar.reindex": "Reindex",
+      "toolbar.reindexing": "Reindexing…",
+      "kind.spec": "spec",
+      "kind.doc": "doc",
+      "kind.insight": "insight",
+      "kind.other": "other",
       "notAvailable.title": "Repository not cloned",
       "notAvailable.body": "Clone this repository first.",
       "empty.title": "No documents discovered",
@@ -43,7 +46,7 @@ vi.mock("next-intl", () => ({
     if (key === "footer.tokens") return `≈ ${params?.count} tokens total`;
     if (key === "footer.refreshed") return `refreshed ${params?.when}`;
     if (key === "panel.usedByAgents") return `Used by ${params?.count} agents`;
-    if (key === "edit.saveError") return `Save failed: ${params?.message}`;
+    if (key === "toolbar.reindexError") return `Reindex failed: ${params?.message}`;
     return t[key] ?? key;
   },
 }));
@@ -82,7 +85,7 @@ vi.mock("@devdigest/ui", async (importOriginal) => {
       loading?: boolean;
     }) => (
       <button onClick={onClick} disabled={disabled ?? loading} data-loading={loading}>
-        {loading ? "Saving…" : children}
+        {children}
       </button>
     ),
     Markdown: ({ children }: { children?: string | null }) => (
@@ -105,12 +108,12 @@ vi.mock("@/lib/contexts/repoContext", () => ({
 
 const mockUseProjectContext = vi.fn();
 const mockUseDocument = vi.fn();
-const mockUseSaveDocument = vi.fn();
+const mockUseReindex = vi.fn();
 
 vi.mock("@/lib/hooks/projectContext", () => ({
   useProjectContext: (...args: unknown[]) => mockUseProjectContext(...args),
   useDocument: (...args: unknown[]) => mockUseDocument(...args),
-  useSaveDocument: (...args: unknown[]) => mockUseSaveDocument(...args),
+  useReindexProjectContext: (...args: unknown[]) => mockUseReindex(...args),
 }));
 
 // ---------------------------------------------------------------------------
@@ -121,17 +124,20 @@ const DOCS = [
   {
     path: "specs/api/schema.md",
     bucket: "specs" as const,
+    kind: "spec" as const,
     estimated_tokens: 1200,
     used_by_agents: 2,
   },
   {
     path: "docs/architecture.md",
     bucket: "docs" as const,
+    kind: "doc" as const,
     estimated_tokens: 800,
   },
   {
     path: "insights/INSIGHTS.md",
     bucket: "insights" as const,
+    kind: "insight" as const,
     estimated_tokens: 450,
   },
 ];
@@ -159,10 +165,10 @@ describe("ProjectContextView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseDocument.mockReturnValue({ data: null, isLoading: false, isError: false });
-    mockUseSaveDocument.mockReturnValue({ mutate: vi.fn(), isPending: false });
+    mockUseReindex.mockReturnValue({ mutate: vi.fn(), isPending: false });
   });
 
-  it("renders bucket badges (top-level folder, text label) and summary footer without chunk/index wording", () => {
+  it("renders kind badges (text label) and summary footer without chunk/index wording", () => {
     mockUseProjectContext.mockReturnValue({
       data: { documents: DOCS, summary: SUMMARY },
       isLoading: false,
@@ -172,11 +178,11 @@ describe("ProjectContextView", () => {
 
     render(<ProjectContextView repoId="repo-1" />);
 
-    // Bucket badges in the file list — folder name as a text label (WCAG: not
-    // colour alone). DOM text is the raw lowercase folder; CSS upper-cases.
-    expect(screen.getByText("specs")).toBeInTheDocument();
-    expect(screen.getByText("docs")).toBeInTheDocument();
-    expect(screen.getByText("insights")).toBeInTheDocument();
+    // Kind badges in the file list — kind as a text label (WCAG: not colour
+    // alone). DOM text is the raw lowercase kind; CSS upper-cases.
+    expect(screen.getByText("spec")).toBeInTheDocument();
+    expect(screen.getByText("doc")).toBeInTheDocument();
+    expect(screen.getByText("insight")).toBeInTheDocument();
 
     // Summary footer — document count and token total
     expect(screen.getByText("3 documents")).toBeInTheDocument();
@@ -278,7 +284,39 @@ describe("ProjectContextView", () => {
     expect(screen.getByText("Clone this repository first.")).toBeInTheDocument();
   });
 
-  it("Edit tab shows textarea (keyboard-accessible) and resync warning", () => {
+  it("Edit tab is a disabled stub with an explanation", () => {
+    mockUseProjectContext.mockReturnValue({
+      data: { documents: DOCS, summary: SUMMARY },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+
+    render(<ProjectContextView repoId="repo-1" />);
+
+    // Edit tab is visible but disabled
+    expect(screen.getByRole("tab", { name: "Edit" })).toBeDisabled();
+    // The reason is shown to the user (resync would overwrite local edits)
+    expect(screen.getByText(/Editing is disabled.*overwrite local edits/i)).toBeInTheDocument();
+    // No textarea or Save button exists any more
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Save$/i })).not.toBeInTheDocument();
+  });
+
+  it("Download is disabled without a document and downloads the selected one as .md", () => {
+    // Empty list -> nothing selected
+    mockUseProjectContext.mockReturnValue({
+      data: { documents: [], summary: { ...SUMMARY, document_count: 0 } },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const { unmount } = render(<ProjectContextView repoId="repo-1" />);
+
+    // Nothing selected -> Download disabled
+    expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
+    unmount();
+
     mockUseProjectContext.mockReturnValue({
       data: { documents: DOCS, summary: SUMMARY },
       isLoading: false,
@@ -290,93 +328,48 @@ describe("ProjectContextView", () => {
       isLoading: false,
       isError: false,
     });
+    const createUrl = vi.fn(() => "blob:mock");
+    const revokeUrl = vi.fn();
+    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: revokeUrl });
+    let downloadName = "";
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloadName = this.download;
+      });
 
     render(<ProjectContextView repoId="repo-1" />);
+    const btn = screen.getByRole("button", { name: "Download" });
+    // First document auto-selected and loaded -> enabled
+    expect(btn).toBeEnabled();
+    fireEvent.click(btn);
 
-    // Switch to Edit tab in the panel
-    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
-
-    // Textarea is rendered and keyboard-accessible via aria-label
-    const textarea = screen.getByRole("textbox", { name: "Edit document markdown" });
-    expect(textarea).toBeInTheDocument();
-    expect(textarea).toHaveValue("# API Schema");
-
-    // Resync warning is shown
-    expect(screen.getByText(/resync.*overwrite/i)).toBeInTheDocument();
+    // A markdown Blob was created for the selected document's text
+    expect(createUrl).toHaveBeenCalledTimes(1);
+    const blob = (createUrl.mock.calls[0] as unknown as [Blob])[0];
+    expect(blob.size).toBe("# API Schema".length);
+    // The anchor download triggered with the document's file name
+    expect(clickSpy).toHaveBeenCalledTimes(1);
+    expect(downloadName).toBe("schema.md");
+    // The object URL is released
+    expect(revokeUrl).toHaveBeenCalledWith("blob:mock");
+    clickSpy.mockRestore();
   });
 
-  it("Save button calls useSaveDocument mutation and shows success", async () => {
-    const mutateMock = vi.fn();
-    mockUseSaveDocument.mockReturnValue({ mutate: mutateMock, isPending: false });
+  it("Reindex calls the mutation", () => {
+    const mutate = vi.fn();
+    mockUseReindex.mockReturnValue({ mutate, isPending: false });
     mockUseProjectContext.mockReturnValue({
       data: { documents: DOCS, summary: SUMMARY },
       isLoading: false,
       isError: false,
       refetch: vi.fn(),
     });
-    mockUseDocument.mockReturnValue({
-      data: { path: "specs/api/schema.md", text: "original text" },
-      isLoading: false,
-      isError: false,
-    });
 
     render(<ProjectContextView repoId="repo-1" />);
+    fireEvent.click(screen.getByRole("button", { name: "Reindex" }));
 
-    // Switch to edit
-    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
-
-    // Click Save
-    const saveBtn = screen.getByRole("button", { name: /^Save$/i });
-    act(() => { fireEvent.click(saveBtn); });
-
-    // Mutation was called with correct args
-    expect(mutateMock).toHaveBeenCalledWith(
-      { path: "specs/api/schema.md", text: "original text" },
-    );
-
-    // Mutation reports success (state is derived from the mutation)
-    mockUseSaveDocument.mockReturnValue({
-      mutate: mutateMock,
-      isPending: false,
-      isSuccess: true,
-      variables: { path: "specs/api/schema.md", text: "original text" },
-    });
-    fireEvent.click(screen.getByRole("tab", { name: "Preview" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
-
-    // Success status shown in aria-live region
-    await waitFor(() => {
-      expect(screen.getByText("Saved")).toBeInTheDocument();
-    });
-  });
-
-  it("surfaces save failure — does not silently drop", async () => {
-    mockUseSaveDocument.mockReturnValue({
-      mutate: vi.fn(),
-      isPending: false,
-      isError: true,
-      error: new Error("Disk full"),
-    });
-    mockUseProjectContext.mockReturnValue({
-      data: { documents: DOCS, summary: SUMMARY },
-      isLoading: false,
-      isError: false,
-      refetch: vi.fn(),
-    });
-    mockUseDocument.mockReturnValue({
-      data: { path: "specs/api/schema.md", text: "text" },
-      isLoading: false,
-      isError: false,
-    });
-
-    render(<ProjectContextView repoId="repo-1" />);
-
-    fireEvent.click(screen.getByRole("tab", { name: "Edit" }));
-    act(() => { fireEvent.click(screen.getByRole("button", { name: /^Save$/i })); });
-
-    // Error is visible in aria-live region (not silently dropped)
-    await waitFor(() => {
-      expect(screen.getByText(/Save failed: Disk full/i)).toBeInTheDocument();
-    });
+    // The reindex mutation was triggered once
+    expect(mutate).toHaveBeenCalledTimes(1);
   });
 });
