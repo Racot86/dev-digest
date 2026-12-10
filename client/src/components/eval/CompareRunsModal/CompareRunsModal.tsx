@@ -122,7 +122,7 @@ export function CompareRunsModal({ a, b, onClose }: { a: string; b: string; onCl
     <div style={{ display: "flex", justifyContent: "flex-start", alignItems: "center", gap: 8 }}>
       <Button kind="secondary" onClick={onClose}>{t("close")}</Button>
       {data ? (
-        <Button kind="primary" icon="GitBranch" disabled={same || update.isPending || !agent.data} onClick={promote}>
+        <Button kind="primary" icon="GitBranch" disabled={same || update.isPending || !agent.data || data.b.status !== "done"} onClick={promote}>
           {t("promote", { version: runVersion(data.b) })}
         </Button>
       ) : null}

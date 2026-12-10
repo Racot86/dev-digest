@@ -66,7 +66,7 @@ export function EvalsTab({ agentId, agentName, caseId, onCaseChange }: { agentId
       {cases.data && list.length === 0 ? <p style={{ color: "var(--text-muted)" }}>{t("emptyCases")}</p> : null}
       <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {list.map((c) => (
-          <CaseRow key={c.id} c={c} onRun={() => onCaseChange?.(c.id)} onEdit={() => onCaseChange?.(c.id)} onDelete={() => setDeleting(c)} />
+          <CaseRow key={c.id} c={c} onEdit={() => onCaseChange?.(c.id)} onDelete={() => setDeleting(c)} />
         ))}
       </ul>
       {del.isError ? <p role="alert" style={{ color: "var(--crit)" }}>{t("deleteFailed")}</p> : null}
