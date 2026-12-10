@@ -108,7 +108,9 @@ jobs:
         name: ${{ fromJSON(needs.changes.outputs.agents) }}
     env:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      EVAL_MODEL: anthropic/claude-haiku-4.5
+      # Agents are evaluated on the model their frontmatter declares (`model: sonnet`);
+      # Haiku stays as the cheap judge.
+      EVAL_MODEL: anthropic/claude-sonnet-4.5
       EVAL_JUDGE_MODEL: anthropic/claude-haiku-4.5
     defaults:
       run:
