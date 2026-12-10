@@ -21,19 +21,18 @@ const BUCKET_COLOR: Record<string, string> = {
   insights: "var(--warn)",
 };
 
-const KIND_HEADING = {
-  spec: "Specs",
-  doc: "Docs",
-  insight: "Insights",
-  other: "Other",
-} as const;
-
-/** Derive the "serializes as" contribution text: grouped by kind, mirroring the server injection. */
+/**
+ * Derive the "serializes as" contribution text, mirroring what the server
+ * injects: documents grouped by kind (spec → doc → insight → other, attach order
+ * kept inside a kind), each labelled `[kind] path` — the same header the server
+ * prefixes to every injected document (`formatSpecText`). Groups are separated
+ * by a blank line.
+ */
 function buildContribution(attachedPaths: string[]): string {
   if (attachedPaths.length === 0) return "";
   const lines = ["## Project context"];
   for (const group of groupPathsByKind(attachedPaths)) {
-    lines.push("", `### ${KIND_HEADING[group.kind]}`);
+    lines.push("");
     for (const p of group.paths) {
       lines.push(`- [${group.kind}] ${p}`);
     }

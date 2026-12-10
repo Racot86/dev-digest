@@ -159,7 +159,11 @@ import { ProjectContextView } from "./ProjectContextView";
 // Tests
 // ---------------------------------------------------------------------------
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("ProjectContextView", () => {
   beforeEach(() => {
@@ -303,7 +307,7 @@ describe("ProjectContextView", () => {
     expect(screen.queryByRole("button", { name: /^Save$/i })).not.toBeInTheDocument();
   });
 
-  it("Download is disabled without a document and downloads the selected one as .md", () => {
+  it("Download is disabled without a document and downloads the selected one as .md", async () => {
     // Empty list -> nothing selected
     mockUseProjectContext.mockReturnValue({
       data: { documents: [], summary: { ...SUMMARY, document_count: 0 } },
@@ -330,7 +334,7 @@ describe("ProjectContextView", () => {
     });
     const createUrl = vi.fn(() => "blob:mock");
     const revokeUrl = vi.fn();
-    Object.assign(URL, { createObjectURL: createUrl, revokeObjectURL: revokeUrl });
+    vi.stubGlobal("URL", Object.assign(Object.create(URL), { createObjectURL: createUrl, revokeObjectURL: revokeUrl }));
     let downloadName = "";
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, "click")
@@ -351,9 +355,8 @@ describe("ProjectContextView", () => {
     // The anchor download triggered with the document's file name
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(downloadName).toBe("schema.md");
-    // The object URL is released
-    expect(revokeUrl).toHaveBeenCalledWith("blob:mock");
-    clickSpy.mockRestore();
+    // The object URL is released (on the next tick)
+    await vi.waitFor(() => expect(revokeUrl).toHaveBeenCalledWith("blob:mock"));
   });
 
   it("Reindex calls the mutation", () => {

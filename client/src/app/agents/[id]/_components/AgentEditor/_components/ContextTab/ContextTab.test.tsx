@@ -44,12 +44,12 @@ describe("Agent ContextTab", () => {
 
     // At the budget -> no warning
     const first = renderTab(["docs/a.md"], docs);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     first.unmount();
 
     // Over the budget -> warning with the total
     renderTab(["docs/a.md", "docs/b.md"], docs);
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getByRole("status")).toHaveTextContent(
       "Attached documents ≈ 8,001 tokens — over the 8,000-token budget",
     );
   });

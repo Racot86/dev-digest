@@ -33,7 +33,7 @@ export function ContextBudgetWarning({
 
   return (
     <p
-      role="alert"
+      role="status"
       style={{
         fontSize: 12,
         color: "var(--warn)",
@@ -45,8 +45,8 @@ export function ContextBudgetWarning({
       }}
     >
       {t("budget.warning", {
-        tokens: tokens.toLocaleString("en-US"),
-        budget: PROJECT_CONTEXT_TOKEN_BUDGET.toLocaleString("en-US"),
+        tokens: tokens,
+        budget: PROJECT_CONTEXT_TOKEN_BUDGET,
       })}
     </p>
   );

@@ -20,8 +20,10 @@ import { EXCLUDED_DIR_NAMES } from './constants.js';
 const EXCLUDED_DIRS = new Set<string>(EXCLUDED_DIR_NAMES);
 
 /**
- * Only the files discovery can list may be read: a `.md` file with
- * no dot-segment (`.git`, `.github`, …) and no excluded vendor dir in its path.
+ * Read guard: a `.md` file with no dot-segment (`.git`, `.github`, …) and no
+ * excluded dir in its path. Deliberately broader than discovery's roots, so a
+ * document attached before roots were configured (e.g. a root README) still
+ * resolves at review time instead of silently going missing.
  * Without this, `.git/config` and other tooling files in the clone would be
  * readable through the API.
  */

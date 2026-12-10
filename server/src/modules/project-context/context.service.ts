@@ -33,6 +33,7 @@ export class ContextService {
   private repoRepo: Pick<RepoRepository, 'getById'>;
   private discoverFn: typeof discoverDocuments;
   private cache = new Map<string, Promise<DiscoveryResult>>();
+  private cachedPath = new Map<string, string>();
 
   constructor(
     private container: Container,
@@ -45,9 +46,18 @@ export class ContextService {
   /** Cached index for the repo, building it on first use. */
   async list(workspaceId: string, repoId: string): Promise<ProjectContextList> {
     const clonePath = await this.resolveClonePath(workspaceId, repoId);
+    // "No clone" is never cached: the clone usually appears moments later
+    // (first sync), and a cached empty index would hide it until a manual reindex.
+    if (clonePath === null) return this.enrich(workspaceId, await this.build(null));
     const key = cacheKey(workspaceId, repoId);
     let entry = this.cache.get(key);
+    // A moved/re-cloned repo gets a new clone path → rebuild instead of serving the old index.
+    if (entry && this.cachedPath.get(key) !== clonePath) {
+      this.cache.delete(key);
+      entry = undefined;
+    }
     if (!entry) {
+      this.cachedPath.set(key, clonePath);
       entry = this.build(clonePath);
       this.cache.set(key, entry);
       // Never cache a failed build.
@@ -63,6 +73,7 @@ export class ContextService {
     // Resolve (and tenancy-check) first so a foreign repo id cannot touch the cache.
     await this.resolveClonePath(workspaceId, repoId);
     this.cache.delete(cacheKey(workspaceId, repoId));
+    this.cachedPath.delete(cacheKey(workspaceId, repoId));
     return this.list(workspaceId, repoId);
   }
 

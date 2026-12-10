@@ -51,14 +51,11 @@ describe("Skill ContextTab", () => {
       [
         "## Project context",
         "",
-        "### Specs",
         "- [spec] specs/a.md",
         "",
-        "### Docs",
         "- [doc] docs/b.md",
         "- [doc] docs/a.md",
         "",
-        "### Insights",
         "- [insight] insights/INSIGHTS.md",
       ].join("\n"),
     );
@@ -69,12 +66,12 @@ describe("Skill ContextTab", () => {
 
     // Exactly at the budget -> no warning
     const first = renderTab(["docs/a.md", "docs/b.md"], docs);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     first.unmount();
 
     // One token over (and an unknown path counting as 0) -> warning with the total
     renderTab(["docs/a.md", "docs/b.md", "docs/c.md", "docs/gone.md"], docs);
-    expect(screen.getByRole("alert")).toHaveTextContent(
+    expect(screen.getByRole("status")).toHaveTextContent(
       "Attached documents ≈ 8,001 tokens — over the 8,000-token budget",
     );
   });

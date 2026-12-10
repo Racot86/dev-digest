@@ -18,19 +18,20 @@ const REPO = 'repo-1';
 
 function makeService(opts: { agentPaths?: string[]; rootsEnv?: string } = {}) {
   // The OS tmp dir exists, so the clone-availability stat succeeds.
-  const repos = new Map([
+  const repos = new Map<string, { clonePath: string | null }>([
     [`${WS_A}:${REPO}`, { clonePath: os.tmpdir() }],
     [`${WS_B}:${REPO}`, { clonePath: os.tmpdir() }],
   ]);
   const repoRepo = { getById: vi.fn(async (ws: string, id: string) => repos.get(`${ws}:${id}`) ?? null) };
   const discover = vi.fn(
-    async (..._args: unknown[]): Promise<DiscoveryResult> => ({
-      documents: [{ path: 'docs/a.md', bucket: 'docs', kind: 'doc', estimated_tokens: 5 }],
+    async (cloneRoot: string | null, ..._rest: unknown[]): Promise<DiscoveryResult> => ({
+      // like the real discovery: no clone root → empty index, clone_available false
+      documents: cloneRoot ? [{ path: 'docs/a.md', bucket: 'docs', kind: 'doc', estimated_tokens: 5 }] : [],
       summary: {
         document_count: 1,
         total_estimated_tokens: 5,
         refreshed_at: new Date().toISOString(),
-        clone_available: true,
+        clone_available: cloneRoot !== null,
       },
     }),
   );
@@ -40,7 +41,7 @@ function makeService(opts: { agentPaths?: string[]; rootsEnv?: string } = {}) {
     agentsRepo: { list: vi.fn(async () => [{ attachedDocPaths: opts.agentPaths ?? [] }]) },
   } as unknown as Container;
   const service = new ContextService(container, { repoRepo: repoRepo as never, discover: discover as never });
-  return { service, discover, repoRepo };
+  return { service, discover, repoRepo, repos };
 }
 
 describe('ContextService', () => {
@@ -117,5 +118,26 @@ describe('ContextService', () => {
 
     // third argument is the parsed roots list
     expect(discover.mock.calls[0]?.[2]).toEqual(['handbook', 'specs']);
+  });
+
+  it('does not cache a "no clone" index, and rebuilds when the clone path changes', async () => {
+    const { service, discover, repos } = makeService();
+    repos.set(`${WS_A}:${REPO}`, { clonePath: null });
+
+    const before = await service.list(WS_A, REPO);
+    // no clone yet → empty index
+    expect(before.summary.clone_available).toBe(false);
+    expect(discover).toHaveBeenCalledTimes(1);
+
+    // the first sync lands: the next list sees the clone without a manual reindex
+    repos.set(`${WS_A}:${REPO}`, { clonePath: os.tmpdir() });
+    const synced = await service.list(WS_A, REPO);
+    expect(synced.summary.clone_available).toBe(true);
+    expect(discover).toHaveBeenCalledTimes(2);
+
+    // the repo is re-cloned elsewhere: the stale index for the old path is not served
+    repos.set(`${WS_A}:${REPO}`, { clonePath: process.cwd() });
+    await service.list(WS_A, REPO);
+    expect(discover).toHaveBeenCalledTimes(3);
   });
 });

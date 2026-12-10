@@ -52,6 +52,6 @@
     "other": "other"
   },
   "budget": {
-    "warning": "Attached documents ≈ {tokens} tokens — over the {budget}-token budget for the Project context section."
+    "warning": "Attached documents ≈ {tokens, number} tokens — over the {budget, number}-token budget for the Project context section."
   }
 }

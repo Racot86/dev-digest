@@ -25,6 +25,8 @@ export function DocumentPanel({
     ? doc.path.slice(doc.path.lastIndexOf("/") + 1)
     : doc.path;
 
+  const editHintId = React.useId();
+
   return (
     <div style={s.panel}>
       {/* Header: filename + Preview/Edit tabs + Used by N agents */}
@@ -39,7 +41,7 @@ export function DocumentPanel({
               role="tab"
               aria-selected={false}
               disabled
-              aria-describedby="project-context-edit-hint"
+              aria-describedby={editHintId}
               title={t("edit.disabledHint")}
               style={{ ...tabStyle(false), opacity: 0.5, cursor: "not-allowed" }}
             >
@@ -56,7 +58,7 @@ export function DocumentPanel({
         )}
       </div>
 
-      <div id="project-context-edit-hint" style={s.hint}>
+      <div id={editHintId} style={s.hint}>
         {t("edit.disabledHint")}
       </div>
 
