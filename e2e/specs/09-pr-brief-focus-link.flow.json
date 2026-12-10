@@ -8,7 +8,7 @@
     { "cmd": ["wait", "--url", "/pulls/482"], "label": "navigate to the PR detail route" },
     { "cmd": ["wait", "--load", "networkidle"], "label": "PR detail data settles" },
     { "cmd": ["wait", "--text", "token-bucket rate limiter"], "label": "seeded brief summary is shown from cache" },
-    { "cmd": ["wait", "--text", "Review focus"], "label": "review focus list renders" },
+    { "cmd": ["wait", "--text", "Hardcoded Stripe secret key added to config"], "label": "review focus list renders (first seeded item; the heading is CSS-uppercased)" },
     { "cmd": ["find", "role", "button", "click", "--name", "Open src/config.ts:12 in Files changed"], "label": "click the src/config.ts:12 focus item" },
     { "cmd": ["wait", "--url", "tab=diff"], "label": "diff tab is active in the URL" },
     { "cmd": ["wait", "--url", "file="], "label": "file param is in the URL" },

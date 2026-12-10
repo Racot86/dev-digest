@@ -37,9 +37,14 @@ export function createEvalRoutes(deps: Pick<EvalServiceOverrides, 'reviewFn' | '
     const ws = async (req: Parameters<typeof getContext>[1]) => (await getContext(container, req)).workspaceId;
 
     // AC-68: a run left queued/running by a previous process can never finish.
+    // Best-effort: an unreachable database must not stop the server from booting.
     app.addHook('onReady', async () => {
-      const n = await service.sweepInterrupted();
-      if (n > 0) app.log.warn({ interrupted: n }, 'eval: marked interrupted runs failed');
+      try {
+        const n = await service.sweepInterrupted();
+        if (n > 0) app.log.warn({ interrupted: n }, 'eval: marked interrupted runs failed');
+      } catch (e) {
+        app.log.warn({ err: e instanceof Error ? e.message : String(e) }, 'eval: interrupted-run sweep skipped');
+      }
     });
 
     // ---- cases ----

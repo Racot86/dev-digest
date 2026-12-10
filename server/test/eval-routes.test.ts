@@ -31,7 +31,7 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((a) => a.close()));
 });
 
-async function build(o: { rateLimit?: boolean; llm?: ScriptedLLM; noKey?: boolean; prepare?: (s: EvalStore) => void } = {}) {
+async function build(o: { rateLimit?: boolean; llm?: ScriptedLLM; noKey?: boolean; sweepThrows?: boolean; prepare?: (s: EvalStore) => void } = {}) {
   const store = new EvalStore();
   const llm = o.llm ?? new ScriptedLLM();
   o.prepare?.(store);
@@ -52,7 +52,10 @@ async function build(o: { rateLimit?: boolean; llm?: ScriptedLLM; noKey?: boolea
   app.decorate('container', fakeContainer(store, llm, { noKey: o.noKey ?? false }));
   // The app only registers the limiter outside NODE_ENV=test; register it here when asked (AC-66).
   if (o.rateLimit) await app.register(rateLimit, { global: false });
-  await app.register(createEvalRoutes({ repo: new FakeRepo(store) as unknown as EvalRepository }));
+  const repo = new FakeRepo(store);
+  // Simulates an unreachable database at boot (no Postgres in the hermetic CI job).
+  if (o.sweepThrows) repo.failInterrupted = async () => { throw new Error('connect ECONNREFUSED'); };
+  await app.register(createEvalRoutes({ repo: repo as unknown as EvalRepository }));
   apps.push(app);
   return { app, store, llm };
 }
@@ -374,6 +377,12 @@ describe('eval access control and robustness', () => {
     // AC-48: runs of different agents cannot be compared
     expect(cmp.statusCode).toBe(422);
     expect(cmp.json().error.details.reason).toBe('different_agents');
+  });
+
+  it('AC-68: the boot sweep is best-effort — the app still starts when the database is unreachable', async () => {
+    const { app } = await build({ sweepThrows: true });
+    // a failing sweep must not reject app.ready() (server boot)
+    await expect(app.ready()).resolves.toBeDefined();
   });
 
   it('AC-68: booting the app marks queued/running runs failed (interrupted) and keeps their results', async () => {
