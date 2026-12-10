@@ -1,23 +1,28 @@
-/* AgentEvalTable — one row per agent from `latest_done` (never the latest status) + sparkline. */
+/* AgentEvalTable — one card row per agent from `latest_done` (never the latest status): chip, name + model,
+   last run line, recall sparkline, three coloured metrics, chevron. */
 "use client";
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { Icon } from "@devdigest/ui";
 import type { EvalDashboardAgent } from "@devdigest/shared";
-import { RunStatusBadge, PromptVersionLabel } from "@/components/eval";
+import { METRIC_COLOR, RunStatusBadge, Sparkline, runVersion } from "@/components/eval";
 import { fmtDate, fmtPct, passRatio } from "../helpers";
-import { Sparkline } from "../Sparkline";
 
 const row: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: 16, padding: "12px 16px", marginBottom: 8,
-  background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: 8, color: "inherit", textDecoration: "none",
+  background: "var(--bg-elevated)", border: "1px solid var(--border)", borderRadius: 10, color: "inherit", textDecoration: "none",
+};
+const chip: React.CSSProperties = {
+  width: 34, height: 34, borderRadius: 8, background: "var(--accent-bg)", color: "var(--accent-text)",
+  display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
 };
 
-function Rate({ label, value }: { label: string; value: number | null | undefined }) {
+function Rate({ label, value, color }: { label: string; value: number | null | undefined; color: string }) {
   return (
-    <div style={{ textAlign: "right", minWidth: 56 }}>
-      <div style={{ fontSize: 10, letterSpacing: "0.06em", color: "var(--text-muted)" }}>{label}</div>
-      <div className="tnum" style={{ fontSize: 18, fontWeight: 700 }}>{fmtPct(value)}</div>
+    <div style={{ textAlign: "center", minWidth: 48 }}>
+      <div style={{ fontSize: 9, letterSpacing: "0.08em", color: "var(--text-muted)" }}>{label}</div>
+      <div className="tnum" style={{ fontSize: 18, fontWeight: 700, color }}>{fmtPct(value)}</div>
     </div>
   );
 }
@@ -34,16 +39,17 @@ export function AgentEvalTable({ agents }: { agents: EvalDashboardAgent[] }) {
         return (
           <li key={a.agent_id}>
             <Link href={`/eval/${a.agent_id}`} style={row} aria-label={t("openAgent", { name: a.name })}>
+              <span style={chip} aria-hidden="true"><Icon.Cpu size={16} /></span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 600 }}>
-                  {a.name} <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>{a.model}</span>
+                <div style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+                  {a.name}
+                  <span className="mono" style={{ fontSize: 10, color: "var(--text-muted)", background: "var(--bg-hover)", borderRadius: 4, padding: "1px 6px", fontWeight: 400 }}>{a.model}</span>
                 </div>
                 <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                   {done ? (
-                    <>
-                      {t("lastRun", { version: done.prompt_version, date: fmtDate(done.started_at), pass: passRatio(m) })}
-                      {" "}<PromptVersionLabel version={done.prompt_version} />
-                    </>
+                    <span title={done.prompt_version}>
+                      {t("lastRun", { version: runVersion(done), date: fmtDate(done.started_at), pass: passRatio(m) })}
+                    </span>
                   ) : (
                     t("noFinishedRun")
                   )}
@@ -55,10 +61,11 @@ export function AgentEvalTable({ agents }: { agents: EvalDashboardAgent[] }) {
                   </div>
                 ) : null}
               </div>
-              <Sparkline values={a.sparkline.map((p) => p.recall)} />
-              <Rate label={t("recall")} value={m?.recall} />
-              <Rate label={t("precision")} value={m?.precision} />
-              <Rate label={t("cite")} value={m?.grounding_pass_rate} />
+              <Sparkline values={a.sparkline.map((p) => p.recall)} color={METRIC_COLOR.recall} width={90} label={t("sparkline")} />
+              <Rate label={t("recall")} value={m?.recall} color={METRIC_COLOR.recall} />
+              <Rate label={t("precision")} value={m?.precision} color={METRIC_COLOR.precision} />
+              <Rate label={t("cite")} value={m?.grounding_pass_rate} color={METRIC_COLOR.grounding_pass_rate} />
+              <Icon.ChevronRight size={16} style={{ color: "var(--text-muted)" }} />
             </Link>
           </li>
         );

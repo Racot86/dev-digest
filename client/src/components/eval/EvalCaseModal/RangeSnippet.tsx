@@ -38,7 +38,7 @@ export function RangeSnippet({
         rows.map((r, i) => {
           const hit = hasRange && inRange(r, start, end);
           return (
-            <div key={i} className="mono" style={s.row(r.kind, hit)} data-expected={hit ? "true" : undefined}>
+            <div key={i} className="mono" style={{ ...s.mono, ...s.row(r.kind, hit) }} data-expected={hit ? "true" : undefined}>
               <span style={s.gutter}>{r.newNo ?? ""}</span>
               <span>{r.text}</span>
             </div>

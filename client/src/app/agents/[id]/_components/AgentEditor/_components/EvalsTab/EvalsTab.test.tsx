@@ -28,7 +28,13 @@ describe("EvalsTab", () => {
     expect(screen.getByText("stripe-key-leak")).toBeInTheDocument();
     expect(screen.getByText(/expected 1 finding, got 1/)).toBeInTheDocument();
     expect(screen.getByText("never run")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Run all evals (1)" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Run all evals" })).toBeEnabled();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // Pill counts passed cases; per-row run / edit / delete icon buttons and the new-case link exist.
+    expect(screen.getByText("1 / 2 passing")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Run stripe-key-leak" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit never-ran" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /New eval case/ })).toBeInTheDocument();
+    expect(screen.getByText("CRITICAL · security")).toBeInTheDocument();
   });
 });

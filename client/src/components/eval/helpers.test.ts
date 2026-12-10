@@ -44,3 +44,23 @@ describe("eval helpers", () => {
     ]);
   });
 });
+
+describe("eval presentation helpers", () => {
+  it("builds stable vN labels, detects drops and zooms the trend domain", async () => {
+    const h = await import("./helpers");
+    // Contract: hash versions are numbered by first appearance, oldest run = v1; "vN" versions are kept.
+    const labels = h.buildVersionLabels([
+      { prompt_version: "bbb", started_at: "2026-01-02" },
+      { prompt_version: "aaa", started_at: "2026-01-01" },
+      { prompt_version: "bbb", started_at: "2026-01-03" },
+    ]);
+    expect(labels.get("aaa")).toBe("v1");
+    expect(labels.get("bbb")).toBe("v2");
+    // Contract: only whole-point drops count as a regression.
+    expect(h.regressions({ recall: 0.04, precision: -0.02, grounding_pass_rate: -0.001 })).toEqual([{ key: "precision", pts: 2 }]);
+    // Contract: the y domain pads to 0.1 steps and is at least 0.2 tall.
+    const pt = (v: number) => ({ recall: v, precision: v, grounding_pass_rate: v }) as never;
+    expect(h.trendDomain([pt(0.78), pt(0.95)])).toEqual([0.7, 1]);
+    expect(h.trendDomain([pt(0.8)])).toEqual([0.7, 0.9]);
+  });
+});

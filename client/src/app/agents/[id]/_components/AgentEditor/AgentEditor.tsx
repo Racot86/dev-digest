@@ -37,7 +37,7 @@ export function AgentEditor({
       <div style={s.body}>
         {tab === "config" && <ConfigTab agent={agent} />}
         {tab === "skills" && <SkillsTab agentId={agent.id} />}
-        {tab === "evals" && <EvalsTab agentId={agent.id} caseId={caseId} onCaseChange={onCaseChange} />}
+        {tab === "evals" && <EvalsTab agentId={agent.id} agentName={agent.name} caseId={caseId} onCaseChange={onCaseChange} />}
         {tab === "context" && (
           <ContextTab
             agentId={agent.id}

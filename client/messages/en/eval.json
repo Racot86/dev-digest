@@ -58,10 +58,12 @@
     "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s"
   },
   "evalsTab": {
+    "newCaseHint": "Cases are created from PR findings — open a pull request and use “Turn into eval case” on a finding.",
     "metricsTitle": "Eval metrics",
     "metricsSubtitle": "Recall / Precision / Citation for this agent's eval cases",
     "casesHeading": "Eval cases",
-    "newCase": "New case",
+    "newCase": "New eval case",
+    "emptyExpectation": "empty []",
     "loadingCases": "Loading cases…",
     "emptyCases": "No eval cases yet. Create one to assert this agent's expected findings on a sample diff.",
     "neverRun": "never run",
@@ -73,7 +75,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "passing": "{passed} / {total} passing",
-    "runAll": "Run all evals ({count})",
+    "runAll": "Run all evals",
     "runAllHint": "Activate at least one eval case to run evals.",
     "viewDashboard": "View full dashboard →",
     "expected": "expected {expected, plural, one {# finding} other {# findings}}, got {got}",
@@ -111,7 +113,8 @@
     "fp": "{count} FP",
     "unlabelled": "{count} unlabelled",
     "noData": "No completed run yet",
-    "noPrevious": "No earlier run on the same dataset"
+    "noPrevious": "No earlier run on the same dataset",
+    "traces": "TRACES PASSED"
   },
   "runStatus": {
     "queued": "Queued",
@@ -168,6 +171,13 @@
   },
   "compare": {
     "title": "Compare runs",
+    "titleVersions": "Compare runs · {a} → {b}",
+    "subtitle": "Old prompt vs new — metric deltas and prompt diff on the {count}-case set",
+    "citation": "Citation",
+    "legendOld": "{version} (old)",
+    "legendNew": "{version} (new)",
+    "promote": "Promote {version}",
+    "promoteFailed": "Could not promote the prompt.",
     "loading": "Comparing runs…",
     "error": "Could not compare these runs.",
     "close": "Close",
@@ -241,7 +251,11 @@
     "emptyCta": "Go to agents"
   },
   "agentPage": {
-    "title": "{name} · Evals",
+    "title": "{name}",
+    "backAll": "All agents",
+    "subtitle": "Regression harness · {runs, plural, one {# run} other {# runs}} on the {cases}-case gold set",
+    "regressionDip": "{metric} dipped {pts}pts",
+    "regressionTail": "on {version} — compared with the previous run on the same dataset.",
     "runEval": "Run eval ({count})",
     "running": "Running…",
     "configure": "Configure eval cases →",

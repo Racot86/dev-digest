@@ -10,3 +10,7 @@ export { EvalCaseModal } from "./EvalCaseModal";
 export { RunHistorySection } from "./RunHistorySection";
 export { useRunControl } from "./useRunControl";
 export * from "./helpers";
+export { MetricCard } from "./MetricCard";
+export { MetricBar } from "./MetricBar";
+export { Sparkline } from "./Sparkline";
+export { METRIC_COLOR } from "./constants";

@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   patch: vi.fn(),
 }));
 
+// The header resolves the owning agent's name; no network in unit tests.
+vi.mock("@/lib/hooks/agents", () => ({ useAgent: () => ({ data: { name: "Security Reviewer" } }) }));
 vi.mock("@/lib/hooks/eval", () => ({
   useEvalCasePreview: () => ({ data: mocks.draft, isLoading: false, isError: false, error: null }),
   useCreateEvalCase: () => ({ isPending: false, mutate: mocks.create }),
@@ -122,5 +124,20 @@ describe("EvalCaseModal", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("mirrors the form as a live JSON preview and offers Files / PR meta tabs", () => {
+    open();
+    const json = () => screen.getByTestId("expected-json").textContent ?? "";
+    expect(JSON.parse(json())).toEqual([{ severity: "CRITICAL", category: "bug", title: "T", file: "src/a.ts", start_line: 2, end_line: 3 }]);
+
+    fireEvent.change(screen.getByLabelText("Expectation"), { target: { value: "must_not_flag" } });
+    expect(json()).toBe("[]");
+    expect(screen.getByText(/Must NOT be flagged: src\/a\.ts L2–L3/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Files" }));
+    expect(within(screen.getByRole("tabpanel")).getByText("src/b.ts")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "PR meta" }));
+    expect(screen.getByText("No PR metadata")).toBeInTheDocument();
   });
 });

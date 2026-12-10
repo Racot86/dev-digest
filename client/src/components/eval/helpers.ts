@@ -46,6 +46,57 @@ export function kpiDelta(
   };
 }
 
+/** Delta tone for colouring: rounded to whole points, so a sub-point change reads as flat. */
+export function deltaTone(d: number | null | undefined): "up" | "down" | "flat" | "none" {
+  if (d == null) return "none";
+  const pts = Math.round(d * 100);
+  return pts === 0 ? "flat" : pts > 0 ? "up" : "down";
+}
+
+/** Metrics that dropped by at least one whole point, with the size of the drop in points. */
+export function regressions(deltas: Record<RateKey, number | null>): { key: RateKey; pts: number }[] {
+  const out: { key: RateKey; pts: number }[] = [];
+  for (const key of ["recall", "precision", "grounding_pass_rate"] as const) {
+    const d = deltas[key];
+    if (d != null && Math.round(d * 100) <= -1) out.push({ key, pts: Math.abs(Math.round(d * 100)) });
+  }
+  return out;
+}
+
+/** The run's agent config version ("v14"): stable, increments on every agent config edit. */
+export const runVersion = (r: Pick<EvalRun, "agent_version">): string => `v${r.agent_version}`;
+
+/** "vN" as-is, otherwise the first 7 chars of a hash-like prompt version. */
+export const shortVersion = (v: string): string => (/^v\d+$/.test(v) ? v : v.slice(0, 7));
+
+/** Stable short labels: prompt_version -> "vN" by first appearance (oldest run = v1); "vN" versions are kept. */
+export function buildVersionLabels(runs: Pick<EvalRun, "prompt_version" | "started_at">[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const sorted = [...runs].sort((a, b) => a.started_at.localeCompare(b.started_at));
+  let n = 0;
+  for (const r of sorted) {
+    if (out.has(r.prompt_version)) continue;
+    n += 1;
+    out.set(r.prompt_version, /^v\d+$/.test(r.prompt_version) ? r.prompt_version : `v${n}`);
+  }
+  return out;
+}
+
+/** Y domain for the trend chart: data range padded to 0.1 steps, at least 0.2 tall, clamped to [0, 1]. */
+export function trendDomain(trend: EvalTrendPoint[]): [number, number] {
+  const vals = trend.flatMap((p) => TREND_METRICS.map((m) => p[m])).filter((v): v is number => v != null);
+  if (vals.length === 0) return [0, 1];
+  let lo = Math.floor(Math.min(...vals) * 10) / 10;
+  let hi = Math.ceil(Math.max(...vals) * 10) / 10;
+  if (hi - lo < 0.2) {
+    const mid = (lo + hi) / 2;
+    lo = Math.max(0, Math.round((mid - 0.1) * 10) / 10);
+    hi = Math.min(1, lo + 0.2);
+    lo = Math.max(0, hi - 0.2);
+  }
+  return [Math.max(0, +lo.toFixed(1)), Math.min(1, +hi.toFixed(1))];
+}
+
 export const TREND_METRICS = ["recall", "precision", "grounding_pass_rate"] as const;
 
 export interface TrendRow {

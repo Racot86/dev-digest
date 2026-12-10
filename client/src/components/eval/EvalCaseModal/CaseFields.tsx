@@ -8,40 +8,53 @@ import { CATEGORIES, KINDS, SEVERITIES } from "./constants";
 import type { CaseFormState, FieldErrors, FieldKey } from "./helpers";
 import { s } from "./styles";
 
-function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
+function Field({ id, label, error, required, children }: { id: string; label: string; error?: string; required?: boolean; children: React.ReactNode }) {
   return (
     <div style={s.field}>
-      <label htmlFor={id} style={s.label}>{label}</label>
+      <div>
+        <label htmlFor={id} style={s.label}>{label}</label>
+        {required && <span aria-hidden="true" style={s.req}>*</span>}
+      </div>
       {children}
       {error && <span id={`${id}-err`} style={s.error}>{error}</span>}
     </div>
   );
 }
 
-export function CaseFields({
-  form,
-  errors,
-  files,
-  onChange,
-}: {
+type FieldsProps = {
   form: CaseFormState;
   errors: FieldErrors;
   files: string[];
   onChange: <K extends FieldKey>(key: K, value: CaseFormState[K]) => void;
-}) {
-  const t = useTranslations("evalCase");
-  const a11y = (k: FieldKey, id: string) => ({
+};
+
+function useA11y(errors: FieldErrors) {
+  return (k: FieldKey, id: string) => ({
     id,
     "aria-invalid": errors[k] ? true : undefined,
     "aria-describedby": errors[k] ? `${id}-err` : undefined,
     style: s.control(!!errors[k]),
   });
+}
+
+/** Name input (left pane); monospace value. */
+export function NameField({ form, errors, onChange }: Omit<FieldsProps, "files">) {
+  const t = useTranslations("evalCase");
+  const a11y = useA11y(errors);
+  const props = a11y("name", "ec-name");
+  return (
+    <Field id="ec-name" label={t("fields.name")} error={errors.name} required>
+      <input {...props} style={{ ...props.style, ...s.mono }} value={form.name} onChange={(e) => onChange("name", e.target.value)} />
+    </Field>
+  );
+}
+
+export function CaseFields({ form, errors, files, onChange }: FieldsProps) {
+  const t = useTranslations("evalCase");
+  const a11y = useA11y(errors);
   const opts = (vals: readonly string[]) => vals.map((v) => <option key={v} value={v}>{v}</option>);
   return (
     <>
-      <Field id="ec-name" label={t("fields.name")} error={errors.name}>
-        <input {...a11y("name", "ec-name")} value={form.name} onChange={(e) => onChange("name", e.target.value)} />
-      </Field>
       <div style={s.grid}>
         <Field id="ec-kind" label={t("fields.kind")} error={errors.expectation_kind}>
           <select {...a11y("expectation_kind", "ec-kind")} value={form.expectation_kind}
@@ -78,7 +91,7 @@ export function CaseFields({
         </Field>
       </div>
       <Field id="ec-notes" label={t("fields.notes")} error={errors.notes}>
-        <textarea {...a11y("notes", "ec-notes")} rows={3} value={form.notes} onChange={(e) => onChange("notes", e.target.value)} />
+        <textarea {...a11y("notes", "ec-notes")} rows={2} value={form.notes} onChange={(e) => onChange("notes", e.target.value)} />
       </Field>
     </>
   );

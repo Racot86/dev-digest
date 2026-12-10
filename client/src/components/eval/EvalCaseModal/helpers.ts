@@ -137,3 +137,34 @@ export function existingCaseIdFrom(details: unknown): string | null {
 
 export const evalCaseHref = (agentId: string, caseId: string) =>
   `/agents/${agentId}?tab=evals&case=${encodeURIComponent(caseId)}`;
+
+/** Paths touched by a unified diff (from `+++`/`--- ` headers); falls back to `fallback`. */
+export function diffFiles(diff: string, fallback: readonly string[] = []): string[] {
+  const out: string[] = [];
+  let inHunk = false;
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("diff --git ")) inHunk = false;
+    else if (line.startsWith("@@")) inHunk = true;
+    else if (!inHunk && line.startsWith("+++ ")) {
+      const p = stripPrefix(line.slice(4));
+      if (p && p !== "/dev/null" && !out.includes(p)) out.push(p);
+    } else if (!inHunk && line.startsWith("--- ")) {
+      const p = stripPrefix(line.slice(4));
+      if (p && p !== "/dev/null" && !out.includes(p) && !diff.includes(`+++ b/${p}`)) out.push(p);
+    }
+  }
+  return out.length ? out : [...fallback];
+}
+
+/** Live JSON preview of the structured expectation (read-only mirror of the form). */
+export function expectedJson(f: CaseFormState, title: string): string {
+  if (f.expectation_kind === "must_not_flag") return "[]";
+  const item: Record<string, unknown> = {};
+  if (f.severity) item.severity = f.severity;
+  if (f.category) item.category = f.category;
+  item.title = title;
+  item.file = f.file;
+  item.start_line = parseLine(f.start_line) ?? f.start_line;
+  item.end_line = parseLine(f.end_line) ?? f.end_line;
+  return JSON.stringify([item], null, 2);
+}

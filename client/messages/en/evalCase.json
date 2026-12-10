@@ -44,5 +44,33 @@
     "decisionChanged": "The finding's decision changed since this preview. Close and reopen to refresh.",
     "previewFailed": "Could not build a preview for this finding.",
     "generic": "Something went wrong. Try again."
+  },
+  "header": {
+    "title": "Eval case · {name}",
+    "untitled": "new case",
+    "subtitleAgent": "{agent} · simulate a PR and assert the expected output",
+    "subtitle": "Simulate a PR and assert the expected output",
+    "previewNote": "Preview — nothing is saved until you choose Save."
+  },
+  "input": {
+    "title": "Input",
+    "tabs": "Input views",
+    "diff": "Diff",
+    "files": "Files",
+    "prMeta": "PR meta",
+    "noFiles": "No files in the input.",
+    "noMeta": "No PR metadata",
+    "metaTitle": "Title",
+    "metaBody": "Description"
+  },
+  "expected": {
+    "title": "Expected output",
+    "validJson": "valid JSON",
+    "mustNotFlag": "Must NOT be flagged: {file} L{start}–L{end}",
+    "mustNotFlagNoRange": "Must NOT be flagged: {file}",
+    "lastPassed": "Last run passed",
+    "lastFailed": "Last run failed",
+    "lastErrored": "Last run errored",
+    "lastDetail": "expected {expected, plural, one {# finding} other {# findings}}, got {got}"
   }
 }
