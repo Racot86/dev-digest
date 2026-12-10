@@ -101,16 +101,16 @@ export const RiskSeverity = z.enum(['high', 'medium', 'low']);
 export type RiskSeverity = z.infer<typeof RiskSeverity>;
 
 export const Risk = z.object({
-  kind: z.string(),
-  title: z.string(),
-  explanation: z.string(),
+  kind: z.string().min(1),
+  title: z.string().min(1),
+  explanation: z.string().min(1),
   severity: RiskSeverity,
-  file_refs: z.array(z.string()),
+  file_refs: z.array(z.string().min(1)).min(1),
 });
 export type Risk = z.infer<typeof Risk>;
 
 export const Risks = z.object({
-  risks: z.array(Risk),
+  risks: z.array(Risk).max(8),
 });
 export type Risks = z.infer<typeof Risks>;
 
@@ -165,11 +165,58 @@ export const SmartDiff = z.object({
 });
 export type SmartDiff = z.infer<typeof SmartDiff>;
 
+// ---- Review focus ----
+export const ReviewFocusItem = z.object({
+  file: z.string().min(1),
+  line: z.number().int().min(1),
+  reason: z.string().min(1),
+});
+export type ReviewFocusItem = z.infer<typeof ReviewFocusItem>;
+
+// ---- Brief missing context ----
+/** Why a brief input source could not be read (translated client-side from the `brief` namespace). */
+export const BriefMissingReason = z.enum([
+  'not_stored',
+  'no_data',
+  'none_attached',
+  'clone_absent',
+  'not_found',
+  'unreadable',
+  'blocked',
+  'no_linked_issue',
+  'unresolvable',
+  'truncated',
+]);
+export type BriefMissingReason = z.infer<typeof BriefMissingReason>;
+
+export const BriefMissingContext = z.object({
+  /** `intent | blast | specs | linked_issue | over_budget | <spec path>` */
+  source: z.string().min(1),
+  reason: BriefMissingReason,
+});
+export type BriefMissingContext = z.infer<typeof BriefMissingContext>;
+
 // ---- Composed PR Brief (pr_brief.json) ----
 export const PrBrief = z.object({
-  intent: Intent,
-  blast: BlastRadius,
+  summary: z.string().min(1).max(600),
+  review_focus: z.array(ReviewFocusItem).max(8),
   risks: Risks,
+  intent: Intent.nullable(),
+  blast: BlastRadius.nullable(),
   history: PrHistory,
+  head_sha: z.string(),
+  generated_at: z.string().datetime(),
+  model: z.object({ provider: z.string(), model: z.string() }),
+  missing_context: z.array(BriefMissingContext),
+  dropped: z.object({
+    risks: z.number().int().nonnegative(),
+    review_focus: z.number().int().nonnegative(),
+  }),
 });
 export type PrBrief = z.infer<typeof PrBrief>;
+
+export const PrBriefResponse = z.object({
+  brief: PrBrief.nullable(),
+  stale: z.boolean(),
+});
+export type PrBriefResponse = z.infer<typeof PrBriefResponse>;

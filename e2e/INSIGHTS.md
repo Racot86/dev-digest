@@ -14,6 +14,8 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 
 - **2026-11-29** — Seeded PR #482 has exactly one review with one CRITICAL ("Hardcoded Stripe secret key in commit") and one WARNING ("N+1 query in user list endpoint"), so the severity counters read `1 CRITICAL` / `1 WARNING` / `0 SUGGESTION`. Flows may hard-code those labels; any change to the seed breaks them. Evidence: `server/src/db/seed.ts:150`, `e2e/specs/08-severity-counters.flow.json`.
 - **2026-11-29** — Counter chips are real `<button>`s whose accessible name is the rendered label, so `find role button click --name "1 WARNING"` targets them without test ids. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingsPanel/SeverityCounters.tsx`, `e2e/specs/08-severity-counters.flow.json`.
+- **2026-12-06** — Flow `10` cannot build the deep-link URL up front because the repo id is data-dependent; it clicks through the PR list, then hard-loads `location.pathname + '?tab=diff&file=…&line=12'` with `agent-browser eval`. The `eval` subcommand and the brief focus buttons' accessible name (the `focus.itemAria` aria-label `Open src/config.ts:12 in Files changed`, not the visible `file:line — reason` text) were not run under the real CLI. Evidence: `e2e/specs/10-diff-deep-link.flow.json`, `client/src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard/FocusList.tsx:35`.
+- **2026-12-06** — The seeded `src/config.ts` patch adds `stripeSecretKey` at new-file line 12 (hunk `+11,4`), so flows 09/10 wait on that text; changing `CONFIG_PATCH` breaks both. Evidence: `server/src/db/seed.ts:14`.
 
 ## Tool & Library Notes
 

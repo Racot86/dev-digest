@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 export const s = {
+  root: { display: "flex", flexDirection: "column", gap: 20 } satisfies CSSProperties,
   // Two columns on wide screens, stacked when narrow.
   cards: {
     display: "grid",
@@ -8,6 +9,7 @@ export const s = {
     gap: 20,
     alignItems: "start",
   } satisfies CSSProperties,
+  column: { display: "flex", flexDirection: "column", gap: 20 } satisfies CSSProperties,
   descriptionBox: {
     border: "1px solid var(--border)",
     borderRadius: 8,

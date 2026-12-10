@@ -1,0 +1,57 @@
+{
+  "page": {
+    "breadcrumb": "Project Context",
+    "title": "Project Context",
+    "subtitle": "Discovered markdown documents in this repository."
+  },
+  "list": {
+    "heading": "Project Context"
+  },
+  "panel": {
+    "selectPrompt": "Select a document to preview.",
+    "usedByAgents": "{count, plural, one {Used by # agent} other {Used by # agents}}"
+  },
+  "footer": {
+    "documents": "{count, plural, one {# document} other {# documents}}",
+    "tokens": "≈ {count} tokens total",
+    "refreshed": "refreshed {when}"
+  },
+  "preview": {
+    "openPreview": "Preview document",
+    "loading": "Loading…",
+    "loadError": "Could not load document."
+  },
+  "edit": {
+    "tabPreview": "Preview",
+    "tabEdit": "Edit",
+    "disabledHint": "Editing is disabled: the local clone mirrors the remote, so a resync would overwrite local edits. Edit the file in your repository, then click Reindex."
+  },
+  "notAvailable": {
+    "title": "Repository not cloned",
+    "body": "Project Context discovery requires a local clone. Clone this repository first to browse discovered documents."
+  },
+  "empty": {
+    "title": "No documents discovered",
+    "body": "No markdown documents were found in this repository."
+  },
+  "error": {
+    "title": "Could not load project context",
+    "body": "An error occurred while loading discovered documents."
+  },
+  "toolbar": {
+    "label": "Document actions",
+    "download": "Download",
+    "reindex": "Reindex",
+    "reindexing": "Reindexing…",
+    "reindexError": "Reindex failed: {message}"
+  },
+  "kind": {
+    "spec": "spec",
+    "doc": "doc",
+    "insight": "insight",
+    "other": "other"
+  },
+  "budget": {
+    "warning": "Attached documents ≈ {tokens, number} tokens — over the {budget, number}-token budget for the Project context section."
+  }
+}

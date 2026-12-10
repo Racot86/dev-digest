@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
-import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { FindingRecord, PrFile, ReviewRecord, SmartDiff } from "@devdigest/shared";
 import prReview from "../../../../../../../../messages/en/prReview.json";
@@ -63,15 +63,24 @@ const REVIEW = {
   findings: [FINDING],
 } as ReviewRecord;
 
-function renderTab() {
+function renderTab(target?: { file: string; line: number | null } | null) {
   return render(
     <NextIntlClientProvider locale="en" messages={{ prReview, shell }}>
-      <DiffTab prId="pr1" filesCount={3} files={FILES} />
+      <DiffTab prId="pr1" filesCount={3} files={FILES} target={target} />
     </NextIntlClientProvider>,
   );
 }
 
+const scrolled: Element[] = [];
+const scrollOpts: unknown[] = [];
+
 beforeEach(() => {
+  scrolled.length = 0;
+  scrollOpts.length = 0;
+  Element.prototype.scrollIntoView = function (this: Element, opts?: unknown) {
+    scrolled.push(this);
+    scrollOpts.push(opts);
+  };
   mocks.reviews = [];
   mocks.smartDiff = SMART;
   mocks.mutate.mockReset();
@@ -124,5 +133,37 @@ describe("DiffTab", () => {
     expect(screen.queryByText("Null deref")).not.toBeInTheDocument();
     expect(screen.getByTestId("finding-line-label")).toBeInTheDocument();
     expect(within(document.body).getByRole("button", { name: "Show comments (1)" })).toBeInTheDocument();
+  });
+
+  it("deep link into a collapsed group opens it and scrolls the target line to the centre", async () => {
+    renderTab({ file: "pnpm-lock.yaml", line: 2 });
+    expect(await screen.findByText("pnpm-lock.yaml")).toBeInTheDocument();
+    // The hook retries on requestAnimationFrame until the card mounts.
+    await waitFor(() => expect(scrolled).toHaveLength(1));
+    const el = scrolled[0] as HTMLElement;
+    expect(scrolled).toHaveLength(1);
+    expect(el.getAttribute("data-diff-line")).toBe("2");
+    expect(el.closest("[data-diff-file]")?.getAttribute("data-diff-file")).toBe("pnpm-lock.yaml");
+    expect(scrollOpts[0]).toEqual({ block: "center" });
+  });
+
+  it("a line outside the rendered hunks falls back to the file header; null line too", async () => {
+    renderTab({ file: "src/a.ts", line: 99 });
+    await waitFor(() => expect(scrolled).toHaveLength(1));
+    expect((scrolled[0] as HTMLElement).dataset.diffFile).toBe("src/a.ts");
+    expect(scrollOpts[0]).toEqual({ block: "start" });
+    cleanup();
+    scrolled.length = 0;
+    renderTab({ file: "src/a.ts", line: null });
+    await waitFor(() => expect(scrolled).toHaveLength(1));
+    expect((scrolled[0] as HTMLElement).dataset.diffFile).toBe("src/a.ts");
+  });
+
+  it("an unknown file target scrolls nothing and does not throw; no target scrolls nothing", () => {
+    renderTab({ file: "nope.ts", line: 1 });
+    expect(scrolled).toHaveLength(0);
+    cleanup();
+    renderTab(null);
+    expect(scrolled).toHaveLength(0);
   });
 });

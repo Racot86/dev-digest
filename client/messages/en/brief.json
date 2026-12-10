@@ -9,11 +9,60 @@
   "noHistory": "No prior PRs overlap these files.",
   "overlap": "{count} overlap",
   "unavailable": "Brief not available yet.",
-  "unavailableHint": "Run a review or open the PR to compute it.",
+  "unavailableHint": "Click Generate to create a brief for this PR.",
   "why": {
     "title": "git-why",
     "blame": "blame",
     "noHistory": "No history available for this line.",
     "noCommits": "No commits found for this line."
-  }
+  },
+  "title": "PR Brief",
+  "generate": "Generate",
+  "refresh": "Refresh",
+  "generating": "Generating brief…",
+  "generatedAt": "Generated {date}",
+  "summary": "Summary",
+  "focus": {
+    "heading": "Review focus",
+    "empty": "No review focus items.",
+    "itemAria": "Open {file}:{line} in Files changed"
+  },
+  "stale": "This brief is out of date: the PR has new commits. Refresh to update it.",
+  "missing": {
+    "heading": "Missing context",
+    "source": {
+      "intent": "Intent",
+      "blast": "Blast radius",
+      "specs": "Specs",
+      "linked_issue": "Linked issue",
+      "over_budget": "Over budget"
+    },
+    "reason": {
+      "not_stored": "Not stored yet",
+      "no_data": "No data available",
+      "none_attached": "None attached",
+      "clone_absent": "Repository clone is not available",
+      "not_found": "Not found",
+      "unreadable": "Could not be read",
+      "blocked": "Blocked by a path check",
+      "no_linked_issue": "No linked issue",
+      "unresolvable": "Could not be resolved",
+      "truncated": "Truncated to fit the input budget"
+    }
+  },
+  "notInDiff": "File not in this PR's diff",
+  "error": "Could not generate the brief.",
+  "loadError": "Could not load the brief.",
+  "retry": "Retry",
+  "risk": {
+    "expand": "Show details",
+    "collapse": "Hide details",
+    "openFile": "Open {file} in Files changed"
+  },
+  "severity": {
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low"
+  },
+  "dropped": "{risks} risks, {focus} focus items dropped"
 }

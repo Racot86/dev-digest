@@ -1,13 +1,23 @@
 import 'dotenv/config';
 import { createDb, type Db } from './client.js';
 import * as t from './schema.js';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, isNull } from 'drizzle-orm';
+import { PrBrief } from '@devdigest/shared';
 import {
   GENERAL_REVIEWER_PROMPT,
   SECURITY_REVIEWER_PROMPT,
   PERFORMANCE_REVIEWER_PROMPT,
   TEST_QUALITY_REVIEWER_PROMPT,
 } from './seed-prompts.js';
+
+/** 4-line added hunk for PR #482's src/config.ts (new line 12 is the committed secret). */
+const CONFIG_PATCH = [
+  '@@ -10,0 +11,4 @@',
+  "+  // Stripe",
+  "+  stripeSecretKey: 'sk_live_REDACTED_DEMO_KEY',",
+  "+  rateLimitWindowMs: 60_000,",
+  "+  rateLimitMax: 100,",
+].join('\n');
 
 /** Default provider/model for the built-in reviewer agents. */
 const DEFAULT_PROVIDER = 'openrouter' as const;
@@ -121,7 +131,7 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
     await db.insert(t.prFiles).values([
       { prId: pr!.id, path: 'src/middleware/ratelimit.ts', additions: 84, deletions: 0 },
       { prId: pr!.id, path: 'src/api/public/webhooks.ts', additions: 31, deletions: 6 },
-      { prId: pr!.id, path: 'src/config.ts', additions: 4, deletions: 0 },
+      { prId: pr!.id, path: 'src/config.ts', additions: 4, deletions: 0, patch: CONFIG_PATCH },
       { prId: pr!.id, path: 'src/api/users.ts', additions: 7, deletions: 2 },
     ]);
 
@@ -174,6 +184,63 @@ export async function seed(db: Db): Promise<{ workspaceId: string; userId: strin
         confidence: 0.86,
       },
     ]);
+  }
+
+  // Backfill the config.ts patch on databases seeded before the brief demo (only when absent),
+  // so the brief's `src/config.ts:12` focus item has a real diff line to land on.
+  await db
+    .update(t.prFiles)
+    .set({ patch: CONFIG_PATCH })
+    .where(and(eq(t.prFiles.prId, pr!.id), eq(t.prFiles.path, 'src/config.ts'), isNull(t.prFiles.patch)));
+
+  // ---- PR Brief demo (only when absent; no blast/intent so the e2e flows stay LLM-free) ----
+  const [existingBrief] = await db.select().from(t.prBrief).where(eq(t.prBrief.prId, pr!.id));
+  if (!existingBrief) {
+    const brief = PrBrief.parse({
+      summary:
+        'Adds a token-bucket rate limiter to the public API. The change is small, but a live secret is committed in config and the limiter keys on a spoofable header.',
+      review_focus: [
+        { file: 'src/config.ts', line: 12, reason: 'Hardcoded Stripe secret key added to config' },
+        {
+          file: 'src/middleware/ratelimit.ts',
+          line: 1,
+          reason: 'Core limiter: check bucket keying and refill logic',
+        },
+      ],
+      risks: {
+        risks: [
+          {
+            kind: 'secret_exposure',
+            title: 'Live secret committed in config',
+            explanation:
+              'A literal Stripe secret key is added to src/config.ts; it is now in git history and must be rotated.',
+            severity: 'high',
+            file_refs: ['src/config.ts'],
+          },
+          {
+            kind: 'rate_limit_bypass',
+            title: 'Limiter may be bypassed by spoofed client identity',
+            explanation:
+              'If the bucket key is derived from a client-supplied header, callers can rotate it to evade the limit.',
+            severity: 'medium',
+            file_refs: ['src/middleware/ratelimit.ts'],
+          },
+        ],
+      },
+      intent: null,
+      blast: null,
+      history: { history: [] },
+      head_sha: 'a1b2c3d4e5f6',
+      generated_at: '2026-01-01T00:00:00.000Z',
+      model: { provider: 'seed', model: 'seed' },
+      missing_context: [
+        { source: 'blast', reason: 'no_data' },
+        { source: 'specs', reason: 'none_attached' },
+        { source: 'linked_issue', reason: 'no_linked_issue' },
+      ],
+      dropped: { risks: 0, review_focus: 0 },
+    });
+    await db.insert(t.prBrief).values({ prId: pr!.id, json: brief }).onConflictDoNothing();
   }
 
   // ---- built-in agents (the three starter presets) ----

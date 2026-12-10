@@ -101,3 +101,5 @@ a CI artifact by `.github/workflows/e2e-web.yml`).
 | `06-onboarding` | `/onboarding` → add-repository form renders (no submit) |
 | `07-settings` | `/settings/api-keys` + `/settings/models` → section titles render |
 | `08-severity-counters` | PR #482 → Agent runs → severity counters (`1 CRITICAL` / `1 WARNING` / `0 SUGGESTION`) → filter by WARNING → clear |
+| `09-pr-brief-focus-link` | PR #482 Overview → seeded PR Brief summary + Review focus → click `src/config.ts:12` → diff tab with `file`/`line` in URL → seeded added line renders |
+| `10-diff-deep-link` | PR #482 → hard-load `?tab=diff&file=src%2Fconfig.ts&line=12` → diff tab + seeded added line render |

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { SkillType, SkillSource } from '@devdigest/shared';
+import { SetAttachedDocsBody, SkillType, SkillSource } from '@devdigest/shared';
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { NotFoundError } from '../../platform/errors.js';
@@ -51,6 +51,23 @@ const ImportBody = z.object({
 export default async function skillsRoutes(appBase: FastifyInstance) {
   const app = appBase.withTypeProvider<ZodTypeProvider>();
   const service = new SkillsService(app.container);
+
+  // ---- /skills/:id/attached-docs — before plain /:id -----------------------
+
+  app.put(
+    '/skills/:id/attached-docs',
+    { schema: { params: IdParams, body: SetAttachedDocsBody } },
+    async (req) => {
+      const { workspaceId } = await getContext(app.container, req);
+      const skill = await service.setAttachedDocs(
+        workspaceId,
+        req.params.id,
+        req.body.paths,
+      );
+      if (!skill) throw new NotFoundError('Skill not found');
+      return skill;
+    },
+  );
 
   app.get('/skills', async (req) => {
     const { workspaceId } = await getContext(app.container, req);

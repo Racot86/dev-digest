@@ -36,6 +36,11 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 
 - **2026-11-28** — A repo-scoped sidebar entry needs only one line in `NAV` with a `:repoId` href; the shell fills the id from the active repo and `activeKeyFor` already maps any path containing `/conventions` to the `conventions` key. Evidence: `client/src/vendor/ui/nav.ts:33`, `client/src/components/app-shell/helpers.ts:31`.
 
+- **2026-12-06** — The Files-changed deep link is a two-sided attribute contract: `FileCard` writes `data-diff-file={path}` on its root and `CodeLine` writes `data-diff-line={newNo}` on add/ctx rows only (deleted rows have none), and `useDiffTarget` reads exactly those. Renaming either attribute silently turns every deep link into a no-op (unknown file is deliberately not an error). Evidence: `client/src/components/diff-viewer/FileCard/FileCard.tsx:99`, `client/src/components/diff-viewer/CodeLine/CodeLine.tsx:56`.
+- **2026-12-06** — The vendored `Skeleton` and `Button` accept no `aria-busy`, so the PR Brief card puts `aria-busy` on the wrapper `<div>` around the skeleton + content and adds an `sr-only` `role="status"` text; tests find it with `document.querySelector('[aria-busy="true"]')`. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard/PrBriefCard.tsx:36`.
+
+- **2026-12-10** — Runtime helpers/constants of a shared contract (e.g. `PROJECT_CONTEXT_TOKEN_BUDGET`, `groupPathsByKind`) are imported from the contract file itself (`@/vendor/shared/contracts/project-context`, which only imports `zod`), never from the `@devdigest/shared` barrel, so the barrel's `.js` re-exports stay out of the Next build. Evidence: `client/src/components/ContextBudgetWarning/ContextBudgetWarning.tsx:8`.
+
 ## Tool & Library Notes
 
 - **2026-11-28** — In RTL tests the vendored `Toggle` is reachable as `getByRole("switch")` (it has no accessible name), and component tests render inside `NextIntlClientProvider` fed with the real `messages/en/*.json`, so assertions use the shipped strings. Evidence: `client/src/vendor/ui/primitives/Toggle.tsx:15`, `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingsPanel/FindingsPanel.test.tsx:40`.
@@ -43,6 +48,9 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 - **2026-11-28** — The vendored `Textarea` forwards no extra props and `FormField`'s `<label>` has no `htmlFor`, so a textarea inside a `FormField` has no accessible name: RTL cannot `getByLabelText` it (tests fall back to `getByDisplayValue`). `TextInput` does forward `aria-label`. Evidence: `client/src/vendor/ui/kit/Textarea.tsx:4`, `client/src/vendor/ui/kit/FormField.tsx:19`.
 - **2026-11-28** — `vitest run "src/app/repos/[repoId]/…"` finds no tests: the brackets are treated as a glob character class. Filter by file name instead (`vitest run ConventionsView`).
 - **2026-12-04** — `@testing-library/user-event` is NOT installed (and lockfiles are off-limits), so component tests drive interaction with `fireEvent`; importing `userEvent` fails at transform time with an import-resolution error. Evidence: `client/node_modules/@testing-library/` holds only dom, jest-dom, react; tests use `fireEvent` (`client/src/components/diff-viewer/FileCard/FileCard.test.tsx:1`).
+
+- **2026-12-06** — jsdom implements neither `Element.prototype.scrollIntoView` nor `CSS.escape`. Tests of the deep link assign a recording `scrollIntoView` on the prototype in `beforeEach` (capturing `this`, so the test can assert WHICH element was scrolled), and `useDiffTarget` finds the file card by comparing `el.dataset.diffFile` instead of building an attribute selector. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/useDiffTarget.ts:14`, `client/src/app/repos/[repoId]/pulls/[number]/_components/DiffTab/DiffTab.test.tsx:80`.
+- **2026-12-06** — `fireEvent.keyDown(button, { key: "Enter" })` does NOT click a native `<button>` in jsdom (browsers synthesise the click, jsdom does not). Keyboard activation of the risk toggle is therefore asserted by checking the element is a real `<button>` with `aria-expanded`, plus the click path. Evidence: `client/src/app/repos/[repoId]/pulls/[number]/_components/PrBriefCard/RiskList.tsx:37`.
 
 ## Recurring Errors & Fixes
 

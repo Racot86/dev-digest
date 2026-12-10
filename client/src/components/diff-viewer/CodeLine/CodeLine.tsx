@@ -52,7 +52,10 @@ export function CodeLine({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      <div style={{ ...lineRowFor(ln.kind), ...(top ? findingBarFor(SEV[top].c) : null) }}>
+      <div
+        data-diff-line={ln.kind === "add" || ln.kind === "ctx" ? ln.newNo ?? undefined : undefined}
+        style={{ ...lineRowFor(ln.kind), ...(top ? findingBarFor(SEV[top].c) : null) }}
+      >
         <span className="mono tnum" style={{ ...s.lineNo, position: "relative" }}>
           {showAdd && target && (
             <button

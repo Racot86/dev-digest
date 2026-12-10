@@ -5,6 +5,8 @@ import {
   Intent,
   BlastRadius,
   Risks,
+  PrBrief,
+  PrBriefResponse,
   PrHistory,
   SmartDiff,
   Conformance,
@@ -118,7 +120,7 @@ describe('AI contracts parse fixtures', () => {
     ).not.toThrow();
     expect(() =>
       Risks.parse({
-        risks: [{ kind: 'security', title: 't', explanation: 'e', severity: 'high', file_refs: [] }],
+        risks: [{ kind: 'security', title: 't', explanation: 'e', severity: 'high', file_refs: ['a.ts'] }],
       }),
     ).not.toThrow();
     expect(() =>
@@ -252,5 +254,51 @@ describe('platform DTOs', () => {
         commits: [],
       }),
     ).not.toThrow();
+  });
+});
+
+describe('PrBrief contract', () => {
+  const risk = { kind: 'k', title: 't', explanation: 'e', severity: 'high', file_refs: ['a.ts'] };
+  const brief = (over: Record<string, unknown> = {}) => ({
+    summary: 'Why this PR exists.',
+    review_focus: [{ file: 'a.ts', line: 3, reason: 'check' }],
+    risks: { risks: [risk] },
+    intent: null,
+    blast: null,
+    history: { history: [] },
+    head_sha: 'abc',
+    generated_at: '2026-12-06T10:00:00.000Z',
+    model: { provider: 'openai', model: 'gpt' },
+    missing_context: [{ source: 'intent', reason: 'not_stored' }],
+    dropped: { risks: 0, review_focus: 0 },
+    ...over,
+  });
+
+  it('parses a full brief and accepts null intent/blast', () => {
+    expect(() => PrBrief.parse(brief())).not.toThrow();
+  });
+
+  it('rejects bad summary, risks and focus lines', () => {
+    expect(PrBrief.safeParse(brief({ summary: '' })).success).toBe(false);
+    expect(PrBrief.safeParse(brief({ summary: 'x'.repeat(601) })).success).toBe(false);
+    expect(PrBrief.safeParse(brief({ summary: 'x'.repeat(600) })).success).toBe(true);
+    expect(
+      PrBrief.safeParse(brief({ risks: { risks: [{ ...risk, file_refs: [] }] } })).success,
+    ).toBe(false);
+    expect(
+      PrBrief.safeParse(brief({ risks: { risks: [{ ...risk, title: '' }] } })).success,
+    ).toBe(false);
+    for (const line of [0, 1.5]) {
+      expect(
+        PrBrief.safeParse(brief({ review_focus: [{ file: 'a.ts', line, reason: 'r' }] })).success,
+      ).toBe(false);
+    }
+    expect(
+      PrBrief.safeParse(brief({ risks: { risks: Array.from({ length: 9 }, () => risk) } })).success,
+    ).toBe(false);
+  });
+
+  it('parses PrBriefResponse with a null brief', () => {
+    expect(() => PrBriefResponse.parse({ brief: null, stale: false })).not.toThrow();
   });
 });
