@@ -5,7 +5,7 @@ import { RunLogger } from '../../platform/run-logger.js';
 import * as schema from '../../db/schema.js';
 import type { AgentRow } from '../../db/rows.js';
 import type { ReviewRepository, FindingRow, PullRow, ReviewRow } from './repository.js';
-import { REVIEW_STRATEGY } from './constants.js';
+import { MAX_PARALLEL_AGENTS, REVIEW_STRATEGY } from './constants.js';
 import { taskLine } from './helpers.js';
 import { loadDiff } from './diff-loader.js';
 import { IntentService } from '../intent/service.js';
@@ -61,6 +61,7 @@ export class ReviewRunExecutor {
     repo: typeof schema.repos.$inferSelect,
     jobs: { agent: AgentRow; runId: string }[],
     logger?: Logger,
+    opts: { failOnEmptyDiff?: boolean } = {},
   ): Promise<void> {
     // ONE logger fanned out over every queued run: shared pre-work (diff +
     // intent) is streamed into each target agent's Live Log and persisted into
@@ -104,6 +105,13 @@ export class ReviewRunExecutor {
     } catch (err) {
       runLog.error(`Failed to load PR diff: ${(err as Error).message}`);
       await failAll(`Failed to load PR diff: ${(err as Error).message}`);
+      return;
+    }
+    if (opts.failOnEmptyDiff && diff.files.length === 0) {
+      // Group runs only: an empty diff must fail loudly instead of "approving" at 100.
+      const msg = 'PR diff is empty or unavailable — open the PR once (or sync its files) and retry';
+      runLog.error(msg);
+      await failAll(msg);
       return;
     }
     runLog.info(`Diff ready — ${diff.files.length} changed file(s); starting ${jobs.length} agent run(s)`);
@@ -154,7 +162,9 @@ export class ReviewRunExecutor {
       // intentBlock remains undefined; reviewPullRequest proceeds without it.
     }
 
-    for (const { agent, runId } of jobs) {
+    // Bounded worker pool: agents run in parallel; each job catches its own
+    // failure so one rejection never stops (or un-awaits) the others.
+    const runJob = async ({ agent, runId }: { agent: AgentRow; runId: string }) => {
       const agentStart = Date.now();
       logger?.info(
         { runId, agent: agent.name, provider: agent.provider, model: agent.model, prId: pull.id },
@@ -181,7 +191,14 @@ export class ReviewRunExecutor {
           `review: agent "${agent.name}" ${cancelled ? 'cancelled' : 'failed'}`,
         );
       }
-    }
+    };
+    let next = 0;
+    const worker = async () => {
+      while (next < jobs.length) await runJob(jobs[next++]!);
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(MAX_PARALLEL_AGENTS, jobs.length) }, () => worker()),
+    );
   }
 
   /** Execute a single agent's review against a PR, streaming progress. */

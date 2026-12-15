@@ -41,7 +41,7 @@ export function FindingCard({
   defaultExpanded?: boolean;
   /** Inside the diff: a collapsed card is one line (no file:line / confidence row). */
   compact?: boolean;
-  onAction?: (action: FindingActionKind, reply?: string) => void;
+  onAction?: (action: FindingActionKind, reply?: string) => void | Promise<unknown>;
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
@@ -50,6 +50,7 @@ export function FindingCard({
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
+  const [learned, setLearned] = React.useState(false);
   const [evalOpen, setEvalOpen] = React.useState(false);
   const [foundCaseId, setFoundCaseId] = React.useState<string | null>(null);
   const sevColor = SEV_COLOR[f.severity] ?? SEV_COLOR_FALLBACK;
@@ -122,6 +123,20 @@ export function FindingCard({
               onClick={() => onAction?.("dismiss")}
             >
               {t("finding.dismiss")}
+            </Button>
+            <Button
+              kind="ghost"
+              size="sm"
+              icon="Sparkles"
+              disabled={pending || learned}
+              onClick={() => {
+                Promise.resolve(onAction?.("learn")).then(
+                  () => setLearned(true),
+                  () => {},
+                );
+              }}
+            >
+              {learned ? t("finding.learned") : t("finding.learn")}
             </Button>
             {evalAction && (
               <EvalActionButton

@@ -118,7 +118,11 @@ export function FindingsPanel({
               pending={action.isPending}
               repoFullName={repoFullName}
               headSha={headSha}
-              onAction={(act) => action.mutate({ findingId: f.id, action: act, prId })}
+              onAction={(act) => {
+                const vars = { findingId: f.id, action: act, prId };
+                if (act === "learn") return action.mutateAsync(vars);
+                action.mutate(vars);
+              }}
             />
           ))
         )}

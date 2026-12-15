@@ -6,6 +6,7 @@
     "accept": "Accept",
     "dismiss": "Dismiss",
     "learn": "Learn",
+    "learned": "Learned",
     "replyToAuthor": "Reply to author",
     "replyPlaceholder": "Reply to the author about this finding…",
     "sendReply": "Send reply",
@@ -39,6 +40,7 @@
   },
   "runReview": {
     "runAll": "Run all enabled agents",
+    "multiAgent": "Multi-agent review…",
     "configureAgents": "Configure agents…",
     "running": "Running…",
     "runReview": "Run Review",
@@ -122,6 +124,9 @@
     "emptyTitle": "No pull requests",
     "emptyAllBody": "No open PRs found for this repo yet. Refresh to sync from GitHub.",
     "emptyStatusBody": "No PRs with status “{status}”."
+  },
+  "runHistory": {
+    "multiAgentMarker": "Multi-agent run"
   },
   "timeline": {
     "goToReview": "Jump to this run’s findings below",
