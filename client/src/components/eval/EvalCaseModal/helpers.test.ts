@@ -18,4 +18,16 @@ describe("parseDiffFiles", () => {
     ]);
     expect(parseDiffFiles("not a diff")).toEqual([]);
   });
+
+  it("splits a plain multi-file unified diff (no `diff --git` headers) by its hunk line counts", () => {
+    const diff = [
+      "--- a/one.ts", "+++ b/one.ts", "@@ -1,2 +1,2 @@", "-a", "+b", " c",
+      "--- a/two.ts", "+++ b/two.ts", "@@ -3 +3,2 @@", " d", "+e", "\\ No newline at end of file",
+    ].join("\n");
+    // Contract: the second `---` header starts a new file instead of counting as a deletion of the first.
+    expect(parseDiffFiles(diff)).toEqual([
+      { path: "one.ts", previous_path: null, status: "modified", additions: 1, deletions: 1 },
+      { path: "two.ts", previous_path: null, status: "modified", additions: 1, deletions: 0 },
+    ]);
+  });
 });

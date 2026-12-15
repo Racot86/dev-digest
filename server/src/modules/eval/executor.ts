@@ -43,6 +43,9 @@ const reason = (e: unknown): string => (e instanceof Error ? e.message : String(
 /** Thrown by `withTimeout`; maps to the fixed `timeout` reason. */
 export class CaseTimeoutError extends Error {}
 
+/** Process-wide cap on concurrent single-case trials (they hold an HTTP request open). */
+const trialSlots = new PQueue({ concurrency: EVAL_CONCURRENCY });
+
 /** Process-wide cap on concurrently executing runs; the rest wait (their DB status stays `queued`). */
 const runSlots = new PQueue({ concurrency: MAX_CONCURRENT_RUNS });
 
@@ -86,7 +89,10 @@ export class EvalExecutor {
       this.log.warn({ err: reason(e) }, 'eval trial failed: provider not configured');
       throw new AppError('missing_api_key', 'The provider has no API key configured', 422, { reason: 'missing_api_key' });
     }
-    return (await this.runCase(config, llm, c)).result;
+    const resolved = llm;
+    const out = await trialSlots.add(() => this.runCase(config, resolved, c));
+    if (!out) throw new AppError('internal_error', 'Trial did not run', 500);
+    return out.result;
   }
 
   private async executeNow(runId: string, snap: RunSnapshots): Promise<void> {

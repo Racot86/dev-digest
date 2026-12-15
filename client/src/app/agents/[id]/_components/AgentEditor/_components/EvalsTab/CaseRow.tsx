@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Badge, Icon } from "@devdigest/ui";
 import type { EvalCase, EvalCaseTrial } from "@devdigest/shared";
-import { trialOutcome } from "@/components/eval/helpers";
+import { trialGot, trialOutcome } from "@/components/eval/helpers";
 import { useTrySavedEvalCase } from "@/lib/hooks/eval";
 
 const row: React.CSSProperties = {
@@ -28,6 +28,12 @@ export function CaseRow({ c, onEdit, onDelete }: { c: EvalCase; onEdit: () => vo
     setTrial(null);
     tryCase.mutate(c.id, { onSuccess: setTrial });
   };
+  // A trial describes the case as it was; drop it once the case is edited.
+  const [triedAt, setTriedAt] = useState(c.updated_at);
+  if (triedAt !== c.updated_at) {
+    setTriedAt(c.updated_at);
+    setTrial(null);
+  }
   const lo = c.last_outcome;
   const outcome = lo && lo.outcome !== "never_run" ? lo : null;
   const needsExpectation = c.expectation_kind == null;
@@ -56,7 +62,7 @@ export function CaseRow({ c, onEdit, onDelete }: { c: EvalCase; onEdit: () => vo
       {trial ? (
         <span role="status" aria-label={t("trialSr")} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}>
           <OutcomeIcon outcome={trialOutcome(trial)} />
-          {t("trialLabel", { outcome: t(trialOutcome(trial)), got: trial.kept_findings.length })}
+          {t("trialLabel", { outcome: t(trialOutcome(trial)), got: trialGot(trial) })}
         </span>
       ) : null}
       {tryCase.isError ? <span role="alert" style={{ fontSize: 12, color: "var(--crit)" }}>{t("trialFailed")}</span> : null}

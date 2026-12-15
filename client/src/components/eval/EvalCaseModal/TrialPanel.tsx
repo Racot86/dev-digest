@@ -4,7 +4,7 @@
 import { useTranslations } from "next-intl";
 import type { EvalCaseTrial } from "@devdigest/shared";
 import { formatCost } from "@/lib/cost";
-import { trialExpected, trialOutcome } from "../helpers";
+import { trialExpected, trialGot, trialOutcome } from "../helpers";
 import { s } from "./styles";
 
 export type TrialState = { kind: "ok"; trial: EvalCaseTrial } | { kind: "error"; message: string } | null;
@@ -18,7 +18,7 @@ export function TrialPanel({ state }: { state: TrialState }) {
   return (
     <div role="status" aria-label={t("title")} style={s.lastRun(outcome === "passed")} data-testid="trial-result">
       <strong>{t(outcome)}</strong>
-      {" · "}{t("detail", { expected: trialExpected(trial), got: trial.kept_findings.length })}
+      {" · "}{t("detail", { expected: trialExpected(trial), got: trialGot(trial) })}
       {" · "}{t("findings", { count: trial.kept_findings.length })}
       {" · "}{t("cost", { cost: formatCost(trial.cost_usd) })}
       {" · "}{t("duration", { seconds: (trial.duration_ms / 1000).toFixed(1) })}

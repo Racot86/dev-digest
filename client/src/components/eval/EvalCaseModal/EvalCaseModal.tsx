@@ -78,6 +78,8 @@ export function EvalCaseModal(props: EvalCaseModalProps) {
   const setField = <K extends FieldKey>(k: K, v: CaseFormState[K]) => {
     setForm((f) => (f ? { ...f, [k]: v } : f));
     setErrors((e) => ({ ...e, [k]: undefined }));
+    trial.reset(); // a trial result describes the inputs it ran with
+
   };
 
   const onFail = (err: unknown) => {
@@ -97,9 +99,11 @@ export function EvalCaseModal(props: EvalCaseModalProps) {
 
   const onDiff = (diff: string) => {
     setManual((m) => ({ ...m, diff }));
+    trial.reset();
     // Pick the first parsed file when none is chosen yet, so the range can be entered right away.
-    const first = parseDiffFiles(diff)[0]?.path;
-    setForm((f) => (f && first && !parseDiffFiles(diff).some((x) => x.path === f.file) ? { ...f, file: first } : f));
+    const parsed = parseDiffFiles(diff);
+    const first = parsed[0]?.path;
+    setForm((f) => (f && first && !parsed.some((x) => x.path === f.file) ? { ...f, file: first } : f));
   };
 
   const manualMissingDiff = props.mode === "manual" && !manual.diff.trim();

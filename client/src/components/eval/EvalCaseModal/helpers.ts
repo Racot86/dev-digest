@@ -203,11 +203,16 @@ const stripAB = (p: string) => stripPrefix(p.trim());
 export function parseDiffFiles(diff: string): EvalCaseInputFile[] {
   const files: EvalCaseInputFile[] = [];
   const cur = (): EvalCaseInputFile | undefined => files[files.length - 1];
-  let inHunk = false;
+  // Lines still expected in the current hunk (from its `@@ -a,b +c,d @@` header); the hunk ends
+  // when both reach 0, so a following `--- ` header in a plain (non-git) diff starts a new file.
+  let oldLeft = 0;
+  let newLeft = 0;
   let hunkSeen = false;
+  const inHunk = () => oldLeft > 0 || newLeft > 0;
   const start = (path: string, previous: string | null) => {
     files.push({ path, previous_path: previous, status: "modified", additions: 0, deletions: 0 });
-    inHunk = false;
+    oldLeft = 0;
+    newLeft = 0;
     hunkSeen = false;
   };
   for (const line of diff.split("\n")) {
@@ -216,16 +221,26 @@ export function parseDiffFiles(diff: string): EvalCaseInputFile[] {
       start(git[2]!, git[1] === git[2] ? null : git[1]!);
       continue;
     }
-    if (line.startsWith("@@")) {
-      inHunk = true;
+    const hunk = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(line);
+    if (hunk) {
+      oldLeft = hunk[1] === undefined ? 1 : Number(hunk[1]);
+      newLeft = hunk[2] === undefined ? 1 : Number(hunk[2]);
       hunkSeen = true;
       continue;
     }
-    if (inHunk) {
+    if (inHunk()) {
       const c = cur();
-      if (!c) continue;
-      if (line.startsWith("+")) c.additions += 1;
-      else if (line.startsWith("-")) c.deletions += 1;
+      if (!c || line.startsWith("\\")) continue; // `\ No newline at end of file`
+      if (line.startsWith("+")) {
+        c.additions += 1;
+        newLeft -= 1;
+      } else if (line.startsWith("-")) {
+        c.deletions += 1;
+        oldLeft -= 1;
+      } else {
+        oldLeft -= 1;
+        newLeft -= 1;
+      }
       continue;
     }
     if (line.startsWith("--- ")) {

@@ -21,6 +21,7 @@ export function useTrial(agentId: string | null) {
   return {
     state,
     running,
+    reset: () => setState(null),
     tryDraft: (body: EvalCaseCreateBody) => {
       setState(null);
       draft.mutate(body, handlers);

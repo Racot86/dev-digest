@@ -178,3 +178,5 @@ export const trialOutcome = (t: EvalCaseTrial): TrialOutcome =>
 
 /** Findings the case expects: one for must_find, none for must_not_flag. */
 export const trialExpected = (t: EvalCaseTrial): number => (t.expectation_kind === "must_find" ? 1 : 0);
+/** Same meaning as the persisted outcome's `got`: findings that hit the expected range. */
+export const trialGot = (t: EvalCaseTrial): number => (t.matched ? 1 : 0);
