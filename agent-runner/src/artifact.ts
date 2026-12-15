@@ -1,4 +1,5 @@
 import type { Finding } from '@devdigest/shared';
+import type { CiFailOn } from '@devdigest/shared';
 import { CiResultArtifact } from '@devdigest/shared';
 import { RunnerError } from './errors.js';
 
@@ -11,6 +12,14 @@ export interface BuildResultArtifactInput {
   durationMs: number;
   agent: string;
   prNumber: number;
+  /** `owner/name` of the repo the run executed in. */
+  repo: string;
+  headSha: string | null;
+  model: string;
+  agentVersion: number | null;
+  ciFailOn: CiFailOn;
+  gateTriggered: boolean;
+  blockers: number;
 }
 
 function severityCounts(findings: Finding[]): { critical: number; warning: number; suggestion: number } {
@@ -41,6 +50,13 @@ export function buildResultArtifact(input: BuildResultArtifactInput): CiResultAr
     agent: input.agent,
     version: RUNNER_VERSION,
     pr_number: input.prNumber,
+    repo: input.repo,
+    head_sha: input.headSha,
+    model: input.model,
+    agent_version: input.agentVersion,
+    ci_fail_on: input.ciFailOn,
+    gate_triggered: input.gateTriggered,
+    blockers: input.blockers,
   };
   const result = CiResultArtifact.safeParse(candidate);
   if (!result.success) {

@@ -150,6 +150,13 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
       durationMs,
       agent: manifest.name,
       prNumber: ctx.prNumber,
+      repo: `${ctx.owner}/${ctx.repo}`,
+      headSha: ctx.headSha,
+      model: manifest.model,
+      agentVersion: manifest.version ?? null,
+      ciFailOn: manifest.ci_fail_on,
+      gateTriggered: triggered,
+      blockers,
     });
     writeFile(deps.resultPath, `${JSON.stringify(artifact, null, 2)}\n`);
 
