@@ -2,6 +2,7 @@ import PQueue from 'p-queue';
 import { reviewPullRequest, type ReviewInput, type ReviewOutcome, type ReviewStrategy } from '@devdigest/reviewer-core';
 import type { EvalAgentConfigSnapshot, EvalCase, EvalCaseSnapshot, EvalRunResult, Provider } from '@devdigest/shared';
 import type { Container } from '../../platform/container.js';
+import { AppError } from '../../platform/errors.js';
 import { CASE_TIMEOUT_MS, EVAL_CONCURRENCY, EVAL_ERROR, EVAL_TASK_TEXT, MAX_CONCURRENT_RUNS } from './constants.js';
 import { parseCaseDiff } from './case-input.js';
 import { aggregateRun, scoreCase } from './scoring.js';
@@ -70,6 +71,22 @@ export class EvalExecutor {
   /** Never throws: every failure ends in `failRun`. Waits for a global run slot first (S2). */
   async execute(runId: string, snap: RunSnapshots): Promise<void> {
     await runSlots.add(() => this.executeNow(runId, snap));
+  }
+
+  /**
+   * Dry run of ONE case: resolves the provider, scores the case and returns the result. Writes
+   * nothing (no run row, no result row). A missing credential is a 422; case failures come back
+   * as an `errored` result like in a real run.
+   */
+  async trial(config: EvalAgentConfigSnapshot, c: RunSnapshots['cases'][number]): Promise<EvalRunResult> {
+    let llm;
+    try {
+      llm = await this.deps.container.llm(config.provider as Provider);
+    } catch (e) {
+      this.log.warn({ err: reason(e) }, 'eval trial failed: provider not configured');
+      throw new AppError('missing_api_key', 'The provider has no API key configured', 422, { reason: 'missing_api_key' });
+    }
+    return (await this.runCase(config, llm, c)).result;
   }
 
   private async executeNow(runId: string, snap: RunSnapshots): Promise<void> {

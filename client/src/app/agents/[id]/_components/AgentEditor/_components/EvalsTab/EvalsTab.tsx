@@ -4,30 +4,22 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Badge, Button, Icon, Skeleton } from "@devdigest/ui";
+import { Badge, Button, Skeleton } from "@devdigest/ui";
 import type { EvalCase } from "@devdigest/shared";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { EvalCaseModal, MetricsStrip, RunHistorySection, RunStatusBadge, useRunControl } from "@/components/eval";
 import { useDeleteEvalCase, useEvalAgentSummary, useEvalCases, useEvalRuns } from "@/lib/hooks/eval";
-import { useActiveRepo } from "@/lib/repo-context";
 import { CaseRow } from "./CaseRow";
-
-const newCaseLink: React.CSSProperties = {
-  display: "inline-flex", alignItems: "center", gap: 6, height: 28, padding: "0 12px", borderRadius: 6,
-  background: "var(--accent)", color: "#fff", fontSize: 12, fontWeight: 600, textDecoration: "none",
-};
 
 export function EvalsTab({ agentId, agentName, caseId, onCaseChange }: { agentId: string; agentName?: string; caseId?: string | null; onCaseChange?: (id: string | null) => void }) {
   const t = useTranslations("eval.evalsTab");
-  // Cases are created from PR findings ("Turn into eval case"), so "New eval case" opens the PR list.
-  const { repoId } = useActiveRepo();
-  const newCaseHref = repoId ? `/repos/${repoId}/pulls` : "/";
   const cases = useEvalCases(agentId);
   const summary = useEvalAgentSummary(agentId);
   const runs = useEvalRuns(agentId);
   const control = useRunControl(agentId, runs.data?.items);
   const del = useDeleteEvalCase();
   const [deleting, setDeleting] = useState<EvalCase | null>(null);
+  const [creating, setCreating] = useState(false);
 
   const list = cases.data ?? [];
   const active = list.filter((c) => c.status === "active").length;
@@ -54,9 +46,7 @@ export function EvalsTab({ agentId, agentName, caseId, onCaseChange }: { agentId
         <Button kind="secondary" size="sm" icon="Play" disabled={control.busy || active === 0} onClick={control.run}>
           {control.busy ? t("running") : t("runAll", { count: active })}
         </Button>
-        <Link href={newCaseHref} style={newCaseLink} title={t("newCaseHint")}>
-          <Icon.Plus size={14} /> {t("newCase")}
-        </Link>
+        <Button kind="primary" size="sm" icon="Plus" onClick={() => setCreating(true)}>{t("newCase")}</Button>
       </div>
       {active === 0 && cases.data ? <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)" }}>{t("runAllHint")}</p> : null}
       {control.error ? <p role="alert" style={{ margin: 0, color: "var(--crit)" }}>{control.error}</p> : null}
@@ -73,6 +63,7 @@ export function EvalsTab({ agentId, agentName, caseId, onCaseChange }: { agentId
 
       <RunHistorySection runs={runs.data?.items ?? []} />
 
+      {creating ? <EvalCaseModal mode="manual" agentId={agentId} agentName={agentName} onClose={() => setCreating(false)} onSaved={() => setCreating(false)} /> : null}
       {editing ? <EvalCaseModal mode="edit" agentName={agentName} evalCase={editing} onClose={() => onCaseChange?.(null)} onSaved={() => onCaseChange?.(null)} /> : null}
       {deleting ? (
         <ConfirmModal

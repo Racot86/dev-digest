@@ -291,6 +291,26 @@ export const EvalRunDetail = EvalRun.extend({
 });
 export type EvalRunDetail = z.infer<typeof EvalRunDetail>;
 
+// ---- Dry-run trial of one case (nothing persisted) ----
+export const EvalCaseTrial = z.object({
+  passed: z.boolean(),
+  errored: z.boolean(),
+  error: z.string().nullish(),
+  matched: z.boolean(),
+  expectation_kind: EvalExpectationKind,
+  kept_findings: z.array(Finding),
+  false_positive_count: z.number().int(),
+  citation_valid_count: z.number().int(),
+  citation_invalid_count: z.number().int(),
+  cost_usd: z.number().nullable(),
+  tokens_in: z.number().int(),
+  tokens_out: z.number().int(),
+  duration_ms: z.number().int(),
+  model: z.string(),
+  agent_version: z.number().int(),
+});
+export type EvalCaseTrial = z.infer<typeof EvalCaseTrial>;
+
 export const EvalRunPage = z.object({
   items: z.array(EvalRun),
   next_cursor: z.string().nullish(),

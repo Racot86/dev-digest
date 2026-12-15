@@ -64,6 +64,9 @@ export class EvalRepository implements EvalExecutorRepo {
   loadFindingSource(ws: string, findingId: string): Promise<FindingSource | null> {
     return this.cases.loadFindingSource(ws, findingId);
   }
+  loadAgentConfig(ws: string, agentId: string): Promise<Pick<RunSnapshotInput, 'agent' | 'skills'> | null> {
+    return this.cases.loadAgentConfig(ws, agentId);
+  }
 
   // ---- runs ----
   createRunWithSnapshot(

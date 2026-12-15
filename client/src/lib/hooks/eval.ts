@@ -11,6 +11,7 @@ import type {
   EvalCase,
   EvalCaseCreateBody,
   EvalCaseDraft,
+  EvalCaseTrial,
   EvalCasePatch,
   EvalCompare,
   EvalDashboard,
@@ -168,5 +169,20 @@ export function useStartEvalRun(agentId: string) {
       qc.invalidateQueries({ queryKey: evalKeys.runs(agentId) });
       qc.invalidateQueries({ queryKey: evalKeys.dashboard });
     },
+  });
+}
+
+/** Dry-run of a not-yet-saved case (the body Save would send). Nothing is persisted server-side. */
+export function useTryEvalCase(agentId: string) {
+  return useMutation({
+    mutationFn: (body: EvalCaseCreateBody) =>
+      api.post<EvalCaseTrial>(`/agents/${agentId}/eval-cases/try`, body),
+  });
+}
+
+/** Dry-run of one saved case. Does not create a run, so no cache is invalidated. */
+export function useTrySavedEvalCase() {
+  return useMutation({
+    mutationFn: (id: string) => api.post<EvalCaseTrial>(`/eval-cases/${id}/try`),
   });
 }

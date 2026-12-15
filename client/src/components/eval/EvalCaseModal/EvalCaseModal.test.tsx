@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   draft: undefined as unknown,
   create: vi.fn(),
   patch: vi.fn(),
+  tryDraft: vi.fn(),
+  trySaved: vi.fn(),
 }));
 
 // The header resolves the owning agent's name; no network in unit tests.
@@ -16,6 +18,8 @@ vi.mock("@/lib/hooks/eval", () => ({
   useEvalCasePreview: () => ({ data: mocks.draft, isLoading: false, isError: false, error: null }),
   useCreateEvalCase: () => ({ isPending: false, mutate: mocks.create }),
   usePatchEvalCase: () => ({ isPending: false, mutate: mocks.patch }),
+  useTryEvalCase: () => ({ isPending: false, mutate: mocks.tryDraft }),
+  useTrySavedEvalCase: () => ({ isPending: false, mutate: mocks.trySaved }),
 }));
 
 import { ApiError } from "@/lib/api";
@@ -139,5 +143,42 @@ describe("EvalCaseModal", () => {
     expect(within(screen.getByRole("tabpanel")).getByText("src/b.ts")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "PR meta" }));
     expect(screen.getByText("No PR metadata")).toBeInTheDocument();
+  });
+
+  it("Run case sends the Save body to the draft try endpoint and shows the result without saving", () => {
+    open();
+    mocks.tryDraft.mockImplementation((_b, opts) =>
+      opts.onSuccess({ passed: false, errored: false, matched: false, expectation_kind: "must_find", kept_findings: [],
+        false_positive_count: 0, citation_valid_count: 0, citation_invalid_count: 0, cost_usd: 0.01, tokens_in: 1,
+        tokens_out: 1, duration_ms: 1500, model: "m", agent_version: 1 }));
+    fireEvent.click(screen.getByRole("button", { name: "Run case" }));
+    // Contract: same body Save would send, via the draft endpoint; nothing is created.
+    expect(mocks.tryDraft.mock.calls[0]![0]).toMatchObject({ source: "finding", source_finding_id: FID, file: "src/a.ts" });
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(screen.getByTestId("trial-result")).toHaveTextContent("Failed · expected 1 · got 0");
+  });
+
+  it("manual mode: pasted diff yields parsed files and a manual create body", () => {
+    mocks.draft = undefined;
+    const onClose = vi.fn();
+    render(
+      <NextIntlClientProvider locale="en" messages={{ evalCase }}>
+        <EvalCaseModal mode="manual" agentId="a1" onClose={onClose} />
+      </NextIntlClientProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("Unified diff"), { target: { value: DIFF } });
+    fireEvent.change(screen.getByLabelText("PR title"), { target: { value: "My PR" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "manual one" } });
+    fireEvent.change(screen.getByLabelText("Start line"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("End line"), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    // Contract: source manual, input built client-side from the diff (files parsed, title in meta).
+    const body = mocks.create.mock.calls[0]![0];
+    expect(body).toMatchObject({ source: "manual", name: "manual one", file: "src/a.ts", start_line: 2, end_line: 3, status: "active" });
+    expect(body.input.meta).toEqual({ title: "My PR" });
+    expect(body.input.files).toEqual([
+      { path: "src/a.ts", previous_path: null, status: "modified", additions: 2, deletions: 1 },
+      { path: "src/b.ts", previous_path: null, status: "modified", additions: 1, deletions: 0 },
+    ]);
   });
 });

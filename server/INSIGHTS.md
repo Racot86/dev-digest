@@ -17,6 +17,7 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 
 ## Codebase Patterns
 
+- **2026-12-15** — Eval "try" (dry run of one case) reuses `EvalExecutor.runCase` through `executor.trial()` and writes nothing: no `eval_suite_runs`, no result row. Config is built by `EvalService.buildConfig` shared with `startRun`, and the agent+skills read is `EvalRepository.loadAgentConfig`. Routes `POST /agents/:id/eval-cases/try` and `POST /eval-cases/:id/try` are rate-limited per workspace (`TRY_LIMIT_PER_MIN`). Evidence: `server/src/modules/eval/service.ts`, `server/src/modules/eval/executor.ts`.
 - **2026-12-08** — Eval executor gets the frozen snapshots in memory from `EvalService.startRun` (captured inside the `createRunWithSnapshot` build callback) because `EvalRepository.getRunDetail` strips `input.diff`; compare therefore hashes cases with `diff: ''` (inputs are immutable, so expectation + files + meta is enough). A run interrupted by a restart is failed by the `onReady` sweep, never resumed. Evidence: `server/src/modules/eval/service.ts` (`startRun`, `side`), `server/src/modules/eval/repository.ts:631`.
 
 - **2026-06-18** — `POST /skills/import` must be registered BEFORE `GET /skills/:id` in Fastify routes, otherwise Fastify matches the literal segment `import` as a UUID param and returns 422. Fixed by registering the static path first. Evidence: `server/src/modules/skills/routes.ts:60`.

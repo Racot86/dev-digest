@@ -58,7 +58,6 @@
     "resultSummary": "recall {recall}% · precision {precision}% · citation {citation}% · {duration}s"
   },
   "evalsTab": {
-    "newCaseHint": "Cases are created from PR findings — open a pull request and use “Turn into eval case” on a finding.",
     "metricsTitle": "Eval metrics",
     "metricsSubtitle": "Recall / Precision / Citation for this agent's eval cases",
     "casesHeading": "Eval cases",
@@ -91,7 +90,10 @@
     "cancel": "Cancel",
     "deleteFailed": "Could not delete the case.",
     "loadFailed": "Could not load eval cases.",
-    "historyEmpty": "No runs yet."
+    "historyEmpty": "No runs yet.",
+    "trialLabel": "Trial: {outcome} · got {got}",
+    "trialFailed": "Trial failed",
+    "trialSr": "Trial result"
   },
   "page": {
     "crumbSkillsLab": "Skills Lab",

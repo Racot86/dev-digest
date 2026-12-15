@@ -43,14 +43,16 @@
     "rangeOrder": "End line must not be before start line",
     "decisionChanged": "The finding's decision changed since this preview. Close and reopen to refresh.",
     "previewFailed": "Could not build a preview for this finding.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "diffRequired": "Paste a unified diff first"
   },
   "header": {
     "title": "Eval case · {name}",
     "untitled": "new case",
     "subtitleAgent": "{agent} · simulate a PR and assert the expected output",
     "subtitle": "Simulate a PR and assert the expected output",
-    "previewNote": "Preview — nothing is saved until you choose Save."
+    "previewNote": "Preview — nothing is saved until you choose Save.",
+    "manualNote": "Paste a diff and describe the expected finding — nothing is saved until you choose Save."
   },
   "input": {
     "title": "Input",
@@ -72,5 +74,26 @@
     "lastFailed": "Last run failed",
     "lastErrored": "Last run errored",
     "lastDetail": "expected {expected, plural, one {# finding} other {# findings}}, got {got}"
+  },
+  "titleManual": "New eval case",
+  "manual": {
+    "diff": "Unified diff",
+    "diffPlaceholder": "Paste a unified diff (git diff output)…",
+    "prTitle": "PR title",
+    "filesFound": "{count, plural, =0 {No files found in the diff} one {# file found in the diff} other {# files found in the diff}}"
+  },
+  "trial": {
+    "run": "Run case",
+    "running": "Running…",
+    "title": "Trial run",
+    "note": "Dry run — nothing is saved.",
+    "passed": "Passed",
+    "failed": "Failed",
+    "errored": "Errored",
+    "detail": "expected {expected} · got {got}",
+    "findings": "{count, plural, one {# finding} other {# findings}}",
+    "cost": "cost {cost}",
+    "duration": "{seconds}s",
+    "failedGeneric": "The trial run failed. Try again."
   }
 }

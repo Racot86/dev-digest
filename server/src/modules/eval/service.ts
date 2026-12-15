@@ -10,6 +10,9 @@ import type {
   EvalRunDetail,
   EvalRunPage,
   EvalCaseSnapshot,
+  EvalCaseTrial,
+  EvalAgentConfigSnapshot,
+  EvalRunResult,
 } from '@devdigest/shared';
 import type { Container } from '../../platform/container.js';
 import { AppError, NotFoundError, ValidationError } from '../../platform/errors.js';
@@ -210,17 +213,7 @@ export class EvalService {
           ...(c.category ? { category: c.category } : {}),
           input: c.input,
         }));
-        // Explicit picks only (no row spread): credentials and secrets can never enter a snapshot.
-        const config = {
-          provider: agent.provider,
-          model: agent.model,
-          strategy: agent.strategy,
-          system_prompt: agent.systemPrompt,
-          output_schema: agent.outputSchema ?? null,
-          agent_version: agent.version,
-          skills: skills.map((s) => ({ id: s.id, name: s.name, version: s.version, body: s.body })),
-          context: 'diff_only' as const,
-        };
+        const config = this.buildConfig(agent, skills);
         const snapshotCases = cases.map(({ last_outcome: _drop, ...c }) => c);
         frozen = { config, cases: snapshotCases };
         return {
@@ -285,7 +278,101 @@ export class EvalService {
     return this.repo.failInterrupted();
   }
 
+  // ---------------------------------------------------------------- trials (dry run, nothing persisted)
+
+  /** Dry-runs a not-yet-saved case (the body Save would send) against the agent's current config. */
+  async tryDraft(ws: string, agentId: string, body: EvalCaseCreate): Promise<EvalCaseTrial> {
+    await this.requireAgent(ws, agentId);
+    let input;
+    if (body.source === 'manual') {
+      if (parseCaseDiff(body.input.diff).files.length === 0) {
+        throw new CaseInputRefusal('diff_unparseable', 'The diff could not be parsed');
+      }
+      validateExpectation(body.input, body);
+      input = body.input;
+    } else {
+      const source = await this.repo.loadFindingSource(ws, body.source_finding_id);
+      if (!source) throw new NotFoundError('Finding not found');
+      if ((await this.findingAgentId(body.source_finding_id)) !== agentId) throw new NotFoundError('Finding not found');
+      // Dry run: no duplicate / decision checks.
+      input = this.derive(source).input;
+      validateExpectation(input, body);
+    }
+    return this.trialOf(ws, agentId, {
+      id: 'draft',
+      name: body.name,
+      expectation_kind: body.expectation_kind,
+      file: body.file,
+      start_line: body.start_line,
+      end_line: body.end_line,
+      severity: body.severity ?? null,
+      category: body.category ?? null,
+      input,
+      source_kind: body.source,
+      source_finding_id: body.source === 'finding' ? body.source_finding_id : null,
+      source_pr_id: null,
+      source_head_sha: null,
+      status: body.status,
+      notes: body.notes ?? null,
+      agent_id: agentId,
+      created_at: '',
+      updated_at: '',
+    });
+  }
+
+  /** Dry-runs a saved case on its own; no run or result row is written. */
+  async trySaved(ws: string, caseId: string): Promise<EvalCaseTrial> {
+    const c = await this.getCase(ws, caseId);
+    if (!c.file || c.start_line === null || c.end_line === null || !c.expectation_kind) {
+      throw refuse('incomplete_case', 'The case needs a file, a line range and an expectation before it can run');
+    }
+    if (!c.agent_id) throw refuse('incomplete_case', 'The case has no agent');
+    const { last_outcome: _drop, ...frozen } = c;
+    return this.trialOf(ws, c.agent_id, frozen);
+  }
+
+  private async trialOf(ws: string, agentId: string, c: Omit<EvalCase, 'last_outcome'>): Promise<EvalCaseTrial> {
+    const cfg = await this.repo.loadAgentConfig(ws, agentId);
+    if (!cfg) throw new NotFoundError('Agent not found');
+    const config = this.buildConfig(cfg.agent, cfg.skills);
+    const r: EvalRunResult = await this.executor.trial(config, c);
+    return {
+      passed: r.passed,
+      errored: r.errored,
+      error: r.error ?? null,
+      matched: r.matched,
+      expectation_kind: c.expectation_kind!,
+      kept_findings: r.kept_findings,
+      false_positive_count: r.false_positive_count,
+      citation_valid_count: r.citation_valid_count,
+      citation_invalid_count: r.citation_invalid_count,
+      cost_usd: r.cost_usd,
+      tokens_in: r.tokens_in,
+      tokens_out: r.tokens_out,
+      duration_ms: r.duration_ms,
+      model: config.model,
+      agent_version: config.agent_version,
+    };
+  }
+
   // ---------------------------------------------------------------- helpers
+
+  /** Explicit picks only (no row spread): credentials and secrets can never enter a snapshot. */
+  private buildConfig(
+    agent: NonNullable<Awaited<ReturnType<EvalRepository['loadAgentConfig']>>>['agent'],
+    skills: { id: string; name: string; version: number; body: string }[],
+  ): EvalAgentConfigSnapshot {
+    return {
+      provider: agent.provider,
+      model: agent.model,
+      strategy: agent.strategy,
+      system_prompt: agent.systemPrompt,
+      output_schema: agent.outputSchema ?? null,
+      agent_version: agent.version,
+      skills: skills.map((s) => ({ id: s.id, name: s.name, version: s.version, body: s.body })),
+      context: 'diff_only' as const,
+    };
+  }
 
   /**
    * Run details carry snapshots without the (large) diff. Cases are immutable in their input, so

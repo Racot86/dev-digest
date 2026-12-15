@@ -1,5 +1,5 @@
 /* Pure helpers shared by the eval components. */
-import type { EvalRun, EvalTrendPoint } from "@devdigest/shared";
+import type { EvalCaseTrial, EvalRun, EvalTrendPoint } from "@devdigest/shared";
 
 export type RateKey = "recall" | "precision" | "grounding_pass_rate";
 
@@ -169,3 +169,12 @@ export function lineDiff(a: string, b: string): DiffOp[] {
   while (j < m) out.push({ kind: "add", text: y[j++]! });
   return out;
 }
+
+/** Outcome of a dry-run trial, with the same vocabulary as a persisted case outcome. */
+export type TrialOutcome = "passed" | "failed" | "errored";
+
+export const trialOutcome = (t: EvalCaseTrial): TrialOutcome =>
+  t.errored ? "errored" : t.passed ? "passed" : "failed";
+
+/** Findings the case expects: one for must_find, none for must_not_flag. */
+export const trialExpected = (t: EvalCaseTrial): number => (t.expectation_kind === "must_find" ? 1 : 0);

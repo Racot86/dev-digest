@@ -477,6 +477,16 @@ export function buildFakeEvalRepository(errs: RepoErrors) {
       return s && s.workspaceId === ws ? structuredClone(s.source) : null;
     }
 
+    async loadAgentConfig(ws: string, agentId: string) {
+      const agent = this.store.agents.get(agentId);
+      if (!agent || agent.workspaceId !== ws) return null;
+      const skills = agent.skillIds
+        .map((id) => this.store.skills.get(id))
+        .filter((s): s is SkillRec => !!s && s.workspaceId === ws && s.enabled)
+        .map((s) => ({ id: s.id, name: s.name, version: s.version, body: s.body }));
+      return { agent: structuredClone(agent) as never, skills };
+    }
+
     // ---- runs
     async createRunWithSnapshot(
       ws: string,

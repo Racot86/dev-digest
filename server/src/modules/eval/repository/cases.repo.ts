@@ -3,12 +3,35 @@ import type { EvalCase } from '@devdigest/shared';
 import type { Db } from '../../../db/client.js';
 import * as t from '../../../db/schema.js';
 import type { FindingSource } from '../types.js';
-import { caseRowToDto, DuplicateCaseError, isUnique, type CaseInsert, type CaseUpdate } from './shared.js';
+import {
+  caseRowToDto,
+  DuplicateCaseError,
+  isUnique,
+  type CaseInsert,
+  type CaseUpdate,
+  type RunSnapshotInput,
+} from './shared.js';
 
 /** Eval case persistence (workspace-scoped). */
 
 export class CasesRepo {
   constructor(private readonly db: Db) {}
+
+  /** Read-only: the agent + its enabled linked skills (link order, then id); same scoping as the run snapshot. */
+  async loadAgentConfig(ws: string, agentId: string): Promise<Pick<RunSnapshotInput, 'agent' | 'skills'> | null> {
+    const [agent] = await this.db
+      .select()
+      .from(t.agents)
+      .where(and(eq(t.agents.id, agentId), eq(t.agents.workspaceId, ws)));
+    if (!agent) return null;
+    const skills = await this.db
+      .select({ id: t.skills.id, name: t.skills.name, version: t.skills.version, body: t.skills.body })
+      .from(t.agentSkills)
+      .innerJoin(t.skills, and(eq(t.skills.id, t.agentSkills.skillId), eq(t.skills.workspaceId, ws)))
+      .where(and(eq(t.agentSkills.agentId, agentId), eq(t.skills.enabled, true)))
+      .orderBy(asc(t.agentSkills.order), asc(t.skills.id));
+    return { agent, skills };
+  }
 
   async insertCase(c: CaseInsert): Promise<EvalCase> {
     const b = c.body;

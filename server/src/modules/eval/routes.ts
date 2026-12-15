@@ -6,6 +6,7 @@ import {
   EvalCase,
   EvalCaseCreate,
   EvalCaseDraft,
+  EvalCaseTrial,
   EvalCasePatch,
   EvalCompare,
   EvalDashboard,
@@ -16,7 +17,7 @@ import {
 import { getContext } from '../_shared/context.js';
 import { IdParams } from '../_shared/schemas.js';
 import { AppError } from '../../platform/errors.js';
-import { RUN_CURSOR_RE, RUN_START_LIMIT_PER_MIN } from './constants.js';
+import { RUN_CURSOR_RE, RUN_START_LIMIT_PER_MIN, TRY_LIMIT_PER_MIN } from './constants.js';
 import { EvalService, type EvalServiceOverrides } from './service.js';
 
 /**
@@ -67,6 +68,28 @@ export function createEvalRoutes(deps: Pick<EvalServiceOverrides, 'reviewFn' | '
         const created = await service.createCase(await ws(req), req.params.id, req.body);
         return reply.status(201).send(created);
       },
+    );
+
+    // Dry-run trials: nothing is persisted. Static `/eval-cases/try` has no `/:id` sibling clash
+    // (`/agents/:id/eval-cases/try` is a distinct path from `/agents/:id/eval-cases`).
+    const tryLimit = {
+      rateLimit: {
+        max: TRY_LIMIT_PER_MIN,
+        timeWindow: '1 minute',
+        keyGenerator: async (req: Parameters<typeof getContext>[1]) => `eval-try:${await ws(req)}`,
+      },
+    };
+
+    app.post(
+      '/agents/:id/eval-cases/try',
+      { schema: { params: IdParams, body: EvalCaseCreate, response: { 200: EvalCaseTrial } }, config: tryLimit },
+      async (req) => service.tryDraft(await ws(req), req.params.id, req.body),
+    );
+
+    app.post(
+      '/eval-cases/:id/try',
+      { schema: { params: IdParams, response: { 200: EvalCaseTrial } }, config: tryLimit },
+      async (req) => service.trySaved(await ws(req), req.params.id),
     );
 
     app.get(

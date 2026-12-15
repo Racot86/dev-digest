@@ -1,9 +1,12 @@
 /* CaseRow — one eval case card: status icon, name, outcome line, tag chip, small meta chips, edit / delete. */
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Badge, Icon } from "@devdigest/ui";
-import type { EvalCase } from "@devdigest/shared";
+import type { EvalCase, EvalCaseTrial } from "@devdigest/shared";
+import { trialOutcome } from "@/components/eval/helpers";
+import { useTrySavedEvalCase } from "@/lib/hooks/eval";
 
 const row: React.CSSProperties = {
   display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", marginBottom: 8,
@@ -11,8 +14,20 @@ const row: React.CSSProperties = {
 };
 const iconBtn: React.CSSProperties = { background: "none", border: 0, cursor: "pointer", color: "var(--text-muted)", padding: 4 };
 
+function OutcomeIcon({ outcome }: { outcome: "passed" | "failed" | "errored" }) {
+  if (outcome === "passed") return <Icon.CheckCircle size={14} style={{ color: "var(--ok)" }} />;
+  if (outcome === "failed") return <Icon.XCircle size={14} style={{ color: "var(--crit)" }} />;
+  return <Icon.AlertTriangle size={14} style={{ color: "var(--warn)" }} />;
+}
+
 export function CaseRow({ c, onEdit, onDelete }: { c: EvalCase; onEdit: () => void; onDelete: () => void }) {
   const t = useTranslations("eval.evalsTab");
+  const tryCase = useTrySavedEvalCase();
+  const [trial, setTrial] = useState<EvalCaseTrial | null>(null);
+  const run = () => {
+    setTrial(null);
+    tryCase.mutate(c.id, { onSuccess: setTrial });
+  };
   const lo = c.last_outcome;
   const outcome = lo && lo.outcome !== "never_run" ? lo : null;
   const needsExpectation = c.expectation_kind == null;
@@ -38,11 +53,21 @@ export function CaseRow({ c, onEdit, onDelete }: { c: EvalCase; onEdit: () => vo
           )}
         </div>
       </div>
+      {trial ? (
+        <span role="status" aria-label={t("trialSr")} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12 }}>
+          <OutcomeIcon outcome={trialOutcome(trial)} />
+          {t("trialLabel", { outcome: t(trialOutcome(trial)), got: trial.kept_findings.length })}
+        </span>
+      ) : null}
+      {tryCase.isError ? <span role="alert" style={{ fontSize: 12, color: "var(--crit)" }}>{t("trialFailed")}</span> : null}
       <Badge color="var(--text-muted)" mono>{c.source_kind === "finding" ? t("sourceFinding") : t("sourceManual")}</Badge>
       <Badge color={needsExpectation ? "var(--warn)" : c.status === "active" ? "var(--ok)" : "var(--text-muted)"}>
         {needsExpectation ? t("needsExpectation") : c.status === "active" ? t("statusActive") : t("statusDraft")}
       </Badge>
       {tags ? <Badge color="var(--text-secondary)" mono>{tags}</Badge> : null}
+      <button type="button" style={iconBtn} aria-label={`${t("run")} ${c.name}`} disabled={tryCase.isPending || needsExpectation} onClick={run}>
+        {tryCase.isPending ? <Icon.RefreshCw size={15} style={{ animation: "ddspin 1s linear infinite" }} /> : <Icon.Play size={15} />}
+      </button>
       <button type="button" style={iconBtn} aria-label={`${t("edit")} ${c.name}`} onClick={onEdit}><Icon.Edit size={15} /></button>
       <button type="button" style={iconBtn} aria-label={`${t("delete")} ${c.name}`} onClick={onDelete}><Icon.Trash size={15} /></button>
     </li>

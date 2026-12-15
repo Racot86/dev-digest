@@ -24,6 +24,9 @@ export const CASE_TIMEOUT_MS = 120_000;
 /** Run starts per minute per workspace. */
 export const RUN_START_LIMIT_PER_MIN = 5;
 
+/** Dry-run case trials per minute per workspace. */
+export const TRY_LIMIT_PER_MIN = 10;
+
 /** Full-PR snapshot limits (UTF-8 bytes / changed lines). */
 export const MAX_DIFF_BYTES = 524_288;
 export const MAX_CHANGED_LINES = 2000;
