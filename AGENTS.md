@@ -21,10 +21,11 @@ curated and may already answer the question — and only then read code.
 | `client/` | `@devdigest/web` | Next.js 15 studio, port 3000 |
 | `reviewer-core/` | `@devdigest/reviewer-core` | Pure review engine: diff → prompt → LLM → findings |
 | `e2e/` | `@devdigest/e2e` | Deterministic browser flows (agent-browser, no LLM) |
+| `agent-runner/` | `@devdigest/agent-runner` | CI runner CLI: runs reviewer-core in a target repo's GitHub Actions (ncc bundle) |
 
 ## Commands
 - Whole stack: `./scripts/dev.sh` (Postgres in Docker + API + web). Flags: `--no-seed`, `--no-client`, `--db-only`.
-- Per package, run inside its folder: `pnpm test`, `pnpm typecheck` (`reviewer-core` and `e2e` use npm lockfiles).
+- Per package, run inside its folder: `pnpm test`, `pnpm typecheck` (`reviewer-core` and `e2e` use npm lockfiles; `agent-runner` uses pnpm and also `pnpm build`).
 - Server DB: `pnpm db:generate` → `pnpm db:migrate` → `pnpm db:seed`. Migrations are NOT applied on boot.
 - Harness evals (in `evals/`, need `OPENROUTER_API_KEY`): `pnpm eval:quality` (static skill/agent lint, no model),
   `pnpm eval:skills`, `pnpm eval:agents`, `pnpm eval:workflow`; one suite: `pnpm exec vitest run agents/<name>`.

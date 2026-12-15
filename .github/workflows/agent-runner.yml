@@ -1,0 +1,61 @@
+# agent-runner suite — the CI runner CLI (@devdigest/agent-runner) that an exported
+# devdigest/ci PR executes inside a target repo's GitHub Actions.
+# It consumes reviewer-core and the shared contracts as raw TS source (tsconfig aliases),
+# so their folders are in the path filter and reviewer-core's deps are installed too.
+name: agent-runner
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'agent-runner/**'
+      - 'reviewer-core/**'
+      - 'server/src/vendor/shared/**'
+      - '.github/workflows/agent-runner.yml'
+  pull_request:
+    paths:
+      - 'agent-runner/**'
+      - 'reviewer-core/**'
+      - 'server/src/vendor/shared/**'
+      - '.github/workflows/agent-runner.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-runner-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # reviewer-core is aliased as source; its own dependencies must resolve.
+      - run: npm ci
+        working-directory: reviewer-core
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: agent-runner
+
+      - run: pnpm typecheck
+        working-directory: agent-runner
+
+      - run: pnpm test
+        working-directory: agent-runner
+
+      # The bundle is what the exported workflow runs; it must build.
+      - run: pnpm build
+        working-directory: agent-runner
