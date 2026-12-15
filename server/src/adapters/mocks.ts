@@ -18,6 +18,9 @@ import type {
   OpenPrPayload,
   CommitFilesPayload,
   IssueMeta,
+  RepoAccess,
+  WorkflowRunMeta,
+  RunArtifactResult,
   GitClient,
   CloneOptions,
   UnifiedDiff,
@@ -131,6 +134,16 @@ export interface MockGitHubOptions {
   merged?: MergedPrMeta[];
   /** Changed files per PR number returned by listPullRequestFiles. */
   prFiles?: Record<number, string[]>;
+  /** getRepoAccess result; `null` = repo not found. Default: push=true, branch `main`. */
+  repoAccess?: RepoAccess | null;
+  /** Workflow runs per repo full name (`owner/name`) for listWorkflowRuns. */
+  workflowRuns?: Record<string, WorkflowRunMeta[]>;
+  /** Artifact zip bytes per run id, or 'expired'. Absent id = missing artifact. */
+  artifacts?: Record<number, Uint8Array | 'expired'>;
+  /** Repos (`owner/name`) whose listWorkflowRuns throws this error. */
+  failRepos?: Record<string, Error>;
+  /** When set, openPullRequest throws this error. */
+  failOpenPr?: Error;
 }
 
 export class MockGitHubClient implements GitHubClient {
@@ -138,6 +151,8 @@ export class MockGitHubClient implements GitHubClient {
   public openedPrs: OpenPrPayload[] = [];
   public committed: CommitFilesPayload[] = [];
   public createdComments: CreateReviewCommentInput[] = [];
+  public listRunCalls: { repo: RepoRef; workflowFile: string; limit: number }[] = [];
+  public downloadCalls: { repo: RepoRef; runId: number; name: string; maxBytes: number }[] = [];
 
   constructor(private opts: MockGitHubOptions = {}) {}
 
@@ -222,6 +237,7 @@ export class MockGitHubClient implements GitHubClient {
   }
 
   async openPullRequest(_repo: RepoRef, payload: OpenPrPayload): Promise<{ url: string }> {
+    if (this.opts.failOpenPr) throw this.opts.failOpenPr;
     this.openedPrs.push(payload);
     return { url: 'https://github.com/mock/mock/pull/1' };
   }
@@ -250,6 +266,42 @@ export class MockGitHubClient implements GitHubClient {
 
   async currentLogin(): Promise<string> {
     return this.opts.login ?? 'mock-user';
+  }
+
+  async getRepoAccess(repo: RepoRef): Promise<RepoAccess | null> {
+    if (this.opts.repoAccess !== undefined) return this.opts.repoAccess;
+    return {
+      full_name: `${repo.owner}/${repo.name}`,
+      default_branch: 'main',
+      can_push: true,
+      token_scopes: null,
+    };
+  }
+
+  async listWorkflowRuns(
+    repo: RepoRef,
+    workflowFile: string,
+    limit: number,
+  ): Promise<WorkflowRunMeta[]> {
+    this.listRunCalls.push({ repo, workflowFile, limit });
+    const full = `${repo.owner}/${repo.name}`;
+    const fail = this.opts.failRepos?.[full];
+    if (fail) throw fail;
+    return (this.opts.workflowRuns?.[full] ?? []).slice(0, limit);
+  }
+
+  async downloadRunArtifact(
+    repo: RepoRef,
+    runId: number,
+    name: string,
+    maxBytes: number,
+  ): Promise<RunArtifactResult> {
+    this.downloadCalls.push({ repo, runId, name, maxBytes });
+    const a = this.opts.artifacts?.[runId];
+    if (a === undefined) return { kind: 'missing' };
+    if (a === 'expired') return { kind: 'expired' };
+    if (a.byteLength > maxBytes) return { kind: 'too_large', size: a.byteLength };
+    return { kind: 'ok', bytes: a };
   }
 }
 
