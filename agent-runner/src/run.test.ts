@@ -210,6 +210,35 @@ describe('runCi (T8 agent-runner orchestrator)', () => {
     expect(existsSync(resultPath)).toBe(false);
   });
 
+  it('refuses a manifest skill slug that would escape .devdigest/skills, before any LLM call', async () => {
+    writeFileSync(
+      path.join(dir, 'agents', 'security-reviewer.yaml'),
+      VALID_MANIFEST_YAML.replace('skills: []', 'skills: ["../../secret"]'),
+    );
+    const stub = makeStubLlm(GROUNDED_PLUS_HALLUCINATED_REVIEW);
+    const result = await runCi(baseDeps({ llm: stub.llm }));
+
+    // Contract: path traversal through a slug is a hard failure, nothing is read or sent.
+    expect(result.exitCode).toBe(1);
+    expect(result.error).toMatch(/invalid skill slug/i);
+    expect(stub.capturedMessages).toHaveLength(0);
+  });
+
+  it('refuses to run on a fork PR while OPENROUTER_API_KEY is available', async () => {
+    writeFileSync(
+      path.join(dir, 'event.json'),
+      JSON.stringify({ pull_request: { number: 42, title: 't', body: '', head: { repo: { fork: true } } } }),
+    );
+    const stub = makeStubLlm(GROUNDED_PLUS_HALLUCINATED_REVIEW);
+    const deps = baseDeps({ llm: stub.llm });
+    const result = await runCi({ ...deps, env: { ...deps.env, OPENROUTER_API_KEY: 'sk-test' } });
+
+    // Contract: untrusted fork code is never reviewed with the secret in reach.
+    expect(result.exitCode).toBe(1);
+    expect(result.error).toMatch(/fork PR/);
+    expect(stub.capturedMessages).toHaveLength(0);
+  });
+
   it('AC-21: the assembled prompt fences the diff and PR body as <untrusted> and carries the injection guard', async () => {
     const stub = makeStubLlm(GROUNDED_PLUS_HALLUCINATED_REVIEW);
     const result = await runCi(

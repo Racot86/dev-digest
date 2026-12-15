@@ -95,6 +95,11 @@ export async function runCi(deps: RunCiDeps): Promise<RunCiResult> {
 
     // 2. Resolve CI context (PR number/title/body/repo) from env + event payload.
     const ctx = resolvePrContext(deps.env, readFile);
+    // Defence in depth: the exported workflow already withholds secrets from fork PRs, but the
+    // runner must never review untrusted fork code while holding the API key.
+    if (ctx.isFork && deps.env.OPENROUTER_API_KEY) {
+      throw new RunnerError('Refusing to run on a fork PR with OPENROUTER_API_KEY available');
+    }
 
     const githubToken = deps.env.GITHUB_TOKEN;
     if (deps.postAs !== 'none' && !githubToken) {
