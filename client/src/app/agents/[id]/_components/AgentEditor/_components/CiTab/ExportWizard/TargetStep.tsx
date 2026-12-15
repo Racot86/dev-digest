@@ -8,6 +8,7 @@ import { Badge, FormField, Icon, TextInput } from "@devdigest/ui";
 import { useRepos } from "@/lib/hooks/core";
 import { TARGETS } from "./constants";
 import type { TargetError } from "./useExportWizard";
+import { s } from "./styles";
 
 const LIST_ID = "ci-wizard-repos";
 
@@ -17,7 +18,7 @@ function errorText(e: TargetError, repo: string, t: ReturnType<typeof useTransla
   if (e.kind === "github_token_missing") {
     return (
       <>
-        {t("errors.tokenMissing")} <Link href="/settings/api-keys" style={{ color: "var(--accent-text)" }}>{t("errors.tokenMissingLink")}</Link>
+        {t("errors.tokenMissing")} <Link href="/settings/api-keys" style={s.link}>{t("errors.tokenMissingLink")}</Link>
       </>
     );
   }
@@ -40,7 +41,7 @@ export function TargetStep({
   const showInvalid = repo.length > 0 && !repoValid;
   return (
     <div>
-      <div role="radiogroup" aria-label={t("targetsLabel")} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div role="radiogroup" aria-label={t("targetsLabel")} style={s.targetGrid}>
         {TARGETS.map((tg) => {
           const enabled = tg.key === "gha";
           const I = Icon[tg.icon];
@@ -62,12 +63,12 @@ export function TargetStep({
                 color: "inherit",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={s.rowCenter10}>
                 <div style={{ width: 34, height: 34, borderRadius: 8, background: "var(--bg-elevated)", display: "grid", placeItems: "center", color: enabled ? "var(--accent)" : "var(--text-secondary)" }}>
                   <I size={18} />
                 </div>
-                <span style={{ fontSize: 14, fontWeight: 600 }}>{t(`targets.${tg.key}`)}</span>
-                <span style={{ marginLeft: "auto" }}>
+                <span style={s.targetName}>{t(`targets.${tg.key}`)}</span>
+                <span style={s.pushRight}>
                   {tg.recommended ? (
                     <Badge color="var(--accent-text)" bg="var(--accent-bg)">{t("recommended")}</Badge>
                   ) : (
@@ -75,12 +76,12 @@ export function TargetStep({
                   )}
                 </span>
               </div>
-              <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "8px 0 0" }}>{t(`targets.${tg.key}Desc`)}</p>
+              <p style={s.targetDesc}>{t(`targets.${tg.key}Desc`)}</p>
             </button>
           );
         })}
       </div>
-      <div style={{ marginTop: 22 }}>
+      <div style={s.mt22}>
         <FormField label={t("repoLabel")} required hint={showInvalid ? t("repoInvalid") : t("repoHint")}>
           <TextInput
             mono
@@ -100,7 +101,7 @@ export function TargetStep({
           ))}
         </datalist>
         {error && (
-          <div role="alert" style={{ fontSize: 12.5, color: "var(--crit)", marginTop: -8 }}>
+          <div role="alert" style={s.targetError}>
             {errorText(error, repo, t)}
           </div>
         )}

@@ -9,7 +9,13 @@ import { verifyResult } from './verify.js';
 
 const NO_ARTIFACT_ERROR = 'CI run produced no result artifact';
 
-type Outcome = 'ingested' | 'rejected' | 'skipped';
+type Outcome =
+  | { kind: 'ingested' }
+  | { kind: 'ignored' }
+  | { kind: 'rejected' | 'skipped'; reason: string };
+
+const INGESTED: Outcome = { kind: 'ingested' };
+const IGNORED: Outcome = { kind: 'ignored' };
 
 /** Pull-based ingest of CI result artifacts. There is no inbound endpoint: we only fetch from GitHub. */
 export class IngestService {
@@ -28,7 +34,7 @@ export class IngestService {
     }
     const release = acquireRefresh(workspaceId);
     try {
-      const result: CiRefreshResult = { ingested: 0, rejected: 0, skipped: 0, errors: [], synced_at: '' };
+      const result: CiRefreshResult = { ingested: 0, rejected: [], skipped: [], errors: [], synced_at: '' };
       const installations = await this.repo.listInstallationsForSync(workspaceId, agentId);
       const gh = await this.container.github().catch((e: unknown) => {
         for (const i of installations) {
@@ -42,12 +48,16 @@ export class IngestService {
             const runs = await gh.listWorkflowRuns(toRef(inst.repo), WORKFLOW_FILE, RUNS_PER_INSTALLATION);
             const known = await this.repo.knownRunKeys(inst.repo, runs.map((r) => r.id));
             for (const run of runs) {
-              if (known.has(`${run.id}:${run.run_attempt}`)) {
-                result.skipped++;
-                continue;
+              if (known.has(`${run.id}:${run.run_attempt}`)) continue;
+              const entry = { installation_id: inst.id, repo: inst.repo, run_id: run.id };
+              let outcome: Outcome;
+              try {
+                outcome = await this.ingestRun(gh, workspaceId, inst, run);
+              } catch (e) {
+                outcome = { kind: 'rejected', reason: msg(e) };
               }
-              const outcome = await this.ingestRun(gh, workspaceId, inst, run);
-              result[outcome]++;
+              if (outcome.kind === 'ingested') result.ingested++;
+              else if (outcome.kind !== 'ignored') result[outcome.kind].push({ ...entry, reason: outcome.reason });
             }
           } catch (e) {
             result.errors.push({ installation_id: inst.id, repo: inst.repo, message: msg(e) });
@@ -67,8 +77,8 @@ export class IngestService {
     inst: SyncInstallation,
     run: WorkflowRunMeta,
   ): Promise<Outcome> {
-    if (run.status !== 'completed') return 'skipped';
-    if (run.conclusion === 'cancelled' || run.conclusion === 'skipped') return 'skipped';
+    if (run.status !== 'completed') return IGNORED;
+    if (run.conclusion === 'cancelled' || run.conclusion === 'skipped') return IGNORED;
 
     const art = await gh.downloadRunArtifact(toRef(inst.repo), run.id, ARTIFACT_NAME, MAX_ARTIFACT_ZIP_BYTES);
     const base = {
@@ -84,9 +94,11 @@ export class IngestService {
       githubUrl: run.html_url,
     };
 
-    if (art.kind === 'too_large') return 'rejected';
+    if (art.kind === 'too_large') return { kind: 'rejected', reason: 'artifact exceeds 1 MB' };
     if (art.kind === 'missing' || art.kind === 'expired') {
-      if (run.conclusion !== 'failure' && run.conclusion !== 'timed_out') return 'skipped';
+      if (run.conclusion !== 'failure' && run.conclusion !== 'timed_out') {
+        return { kind: 'skipped', reason: 'artifact unavailable' };
+      }
       return this.save({
         ...base,
         status: 'failed',
@@ -104,9 +116,9 @@ export class IngestService {
     }
 
     const json = extractResult(art.bytes);
-    if (!json) return 'rejected';
+    if (!json) return { kind: 'rejected', reason: 'result file missing or unreadable in artifact' };
     const v = verifyResult(run, inst, json);
-    if (!v.ok) return 'rejected';
+    if (!v.ok) return { kind: 'rejected', reason: v.reason };
     const a = v.artifact;
     const count = a.findings_count;
     return this.save({
@@ -127,7 +139,7 @@ export class IngestService {
   }
 
   private async save(p: PersistRun): Promise<Outcome> {
-    return (await this.repo.persist(p)) ? 'ingested' : 'skipped';
+    return (await this.repo.persist(p)) ? INGESTED : IGNORED;
   }
 }
 

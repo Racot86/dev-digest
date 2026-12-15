@@ -518,6 +518,8 @@ export class OctokitGitHubClient implements GitHubClient {
         TIMEOUT,
       ),
     );
-    return { kind: 'ok', bytes: new Uint8Array(dl.data as ArrayBuffer) };
+    const bytes = new Uint8Array(dl.data as ArrayBuffer);
+    if (bytes.byteLength > maxBytes) return { kind: 'too_large', size: bytes.byteLength };
+    return { kind: 'ok', bytes };
   }
 }

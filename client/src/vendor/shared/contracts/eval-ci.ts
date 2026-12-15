@@ -212,14 +212,22 @@ export type CiRunsQuery = z.infer<typeof CiRunsQuery>;
 export const CiRefreshInput = z.object({ agent_id: z.string().optional() }).strict();
 export type CiRefreshInput = z.infer<typeof CiRefreshInput>;
 
+export const CiRefreshRunNote = z.object({
+  installation_id: z.string(),
+  repo: z.string(),
+  run_id: z.number().int(),
+  reason: z.string(),
+});
+export type CiRefreshRunNote = z.infer<typeof CiRefreshRunNote>;
+
 /** Response of `POST /ci-runs/refresh` (pull-based ingest of run artifacts). */
 export const CiRefreshResult = z.object({
   /** Runs newly stored. */
   ingested: z.number().int(),
   /** Runs whose artifact failed verification (nothing stored). */
-  rejected: z.number().int(),
-  /** Runs skipped (not finished, cancelled, artifact unavailable, already known). */
-  skipped: z.number().int(),
+  rejected: z.array(CiRefreshRunNote),
+  /** Runs skipped (e.g. artifact unavailable). Non-finished runs are not listed. */
+  skipped: z.array(CiRefreshRunNote),
   errors: z.array(
     z.object({ installation_id: z.string(), repo: z.string(), message: z.string() }),
   ),

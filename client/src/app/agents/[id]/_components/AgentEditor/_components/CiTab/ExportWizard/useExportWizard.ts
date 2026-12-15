@@ -4,7 +4,8 @@
 
 import React from "react";
 import type { CiExportInputBody, CiFile, CiInstallation } from "@devdigest/shared";
-import { downloadCiZip, useCiExport, useCiPreview, type CiResult } from "@/lib/hooks/ci";
+import { useQueryClient } from "@tanstack/react-query";
+import { ciKeys, downloadCiZip, useCiExport, useCiPreview, type CiResult } from "@/lib/hooks/ci";
 import type { ApiError } from "@/lib/api";
 import { REPO_PATTERN, isPostAs, type InstallMethod, type PostAs } from "./constants";
 import { isWorkflowFile } from "./helpers";
@@ -29,6 +30,7 @@ function mapTargetError(e: ApiError): TargetError {
 export function useExportWizard(agentId: string, from: CiInstallation | null) {
   const preview = useCiPreview();
   const exportPr = useCiExport();
+  const qc = useQueryClient();
   const requestId = React.useRef(0);
 
   const [step, setStep] = React.useState(0);
@@ -115,6 +117,8 @@ export function useExportWizard(agentId: string, from: CiInstallation | null) {
     setInstall({ kind: "pending" });
     if (method === "zip") {
       const res: CiResult<void> = await downloadCiZip(agentId, input({ withEdit: true, action: "files" }));
+      // The server upserts an installation row for zip exports; refresh the CI tab list.
+      if (res.ok) void qc.invalidateQueries({ queryKey: ciKeys.all });
       setInstall(res.ok ? { kind: "done", prUrl: null } : { kind: "error", message: res.error.message });
       return;
     }

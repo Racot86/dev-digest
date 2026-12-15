@@ -13,6 +13,7 @@ import { PreviewStep } from "./PreviewStep";
 import { TargetStep } from "./TargetStep";
 import { useExportWizard } from "./useExportWizard";
 import { useFocusTrap } from "./useFocusTrap";
+import { s } from "./styles";
 
 export function ExportWizard({ agent, from, onClose }: { agent: Agent; from: CiInstallation | null; onClose: () => void }) {
   const t = useTranslations("ci.wizard");
@@ -23,13 +24,13 @@ export function ExportWizard({ agent, from, onClose }: { agent: Agent; from: CiI
   const finished = w.install.kind === "done";
 
   const footer = (
-    <div style={{ display: "flex", alignItems: "center" }}>
+    <div style={s.rowCenter}>
       {w.step > 0 && !finished && (
         <Button kind="ghost" icon="ChevronLeft" onClick={() => w.setStep(w.step - 1)} disabled={w.install.kind === "pending"}>
           {t("back")}
         </Button>
       )}
-      <div style={{ marginLeft: "auto" }}>
+      <div style={s.pushRight}>
         {!last ? (
           <Button
             kind="primary"
@@ -56,10 +57,10 @@ export function ExportWizard({ agent, from, onClose }: { agent: Agent; from: CiI
   return (
     <Modal width={720} title={t("title")} subtitle={t("subtitle", { agentName: agent.name })} onClose={onClose} footer={footer}>
       <div ref={trap}>
-        <div style={{ padding: "18px 20px", borderBottom: "1px solid var(--border)" }}>
+        <div style={s.header}>
           <ExportWizardSteps step={w.step} labels={labels} />
         </div>
-        <div style={{ padding: 20 }}>
+        <div style={s.body}>
           {w.step === 0 && <TargetStep repo={w.repo} onRepo={w.setRepo} repoValid={w.repoValid} error={w.targetError} />}
           {w.step === 1 && (
             <PreviewStep

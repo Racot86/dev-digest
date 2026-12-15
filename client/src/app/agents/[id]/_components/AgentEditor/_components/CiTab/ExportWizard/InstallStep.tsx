@@ -8,6 +8,7 @@ import { Badge, Button, Icon } from "@devdigest/ui";
 import { SafeGithubLink } from "@/components/ci";
 import type { InstallMethod } from "./constants";
 import type { InstallState } from "./useExportWizard";
+import { s } from "./styles";
 
 const card = (on: boolean, accent: boolean): React.CSSProperties => ({
   width: "100%",
@@ -39,32 +40,32 @@ export function InstallStep({
   const t = useTranslations("ci.wizard");
   const locked = state.kind === "pending" || state.kind === "done";
   return (
-    <div style={{ maxWidth: 600 }}>
+    <div style={s.maxWidth600}>
       <div role="radiogroup" aria-label={t("installMethod")}>
         <button type="button" role="radio" aria-checked={method === "pr"} disabled={locked} onClick={() => onMethod("pr")} style={card(method === "pr", false)}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+          <div style={s.rowCenter10Mb8}>
             <Icon.GitPullRequest size={18} style={{ color: "var(--accent)" }} />
-            <span style={{ fontSize: 14, fontWeight: 700 }}>{t("installCardTitle")}</span>
-            <span style={{ marginLeft: "auto" }}>
+            <span style={s.cardTitle}>{t("installCardTitle")}</span>
+            <span style={s.pushRight}>
               <Badge color="var(--accent-text)" bg="var(--bg-elevated)">{t("recommended")}</Badge>
             </span>
           </div>
-          <p style={{ fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5, margin: 0 }}>
+          <p style={s.cardBody}>
             {t("installCardBody", { repo, count: fileCount })}
           </p>
         </button>
         <button type="button" role="radio" aria-checked={method === "zip"} disabled={locked} onClick={() => onMethod("zip")} style={card(method === "zip", false)}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div style={s.rowCenter10}>
             <Icon.Copy size={16} style={{ color: "var(--text-secondary)" }} />
-            <span style={{ fontSize: 13.5, fontWeight: 600 }}>{t("zipTitle")}</span>
-            <span style={{ marginLeft: "auto", fontSize: 11.5, color: "var(--text-muted)" }}>{t("zipHint")}</span>
+            <span style={s.zipTitle}>{t("zipTitle")}</span>
+            <span style={s.hintSmall}>{t("zipHint")}</span>
           </div>
         </button>
       </div>
-      {!method && state.kind === "idle" && <p style={{ fontSize: 12, color: "var(--text-muted)" }}>{t("chooseMethod")}</p>}
+      {!method && state.kind === "idle" && <p style={s.hint}>{t("chooseMethod")}</p>}
       <div aria-live="polite">
         {state.kind === "done" && (
-          <div role="status" style={{ padding: "10px 13px", borderRadius: 8, border: "1px solid var(--ok)", background: "var(--ok-bg)", fontSize: 13 }}>
+          <div role="status" style={s.statusOk}>
             {state.prUrl ? (
               <>
                 {t("prOpened")}:{" "}
@@ -76,8 +77,8 @@ export function InstallStep({
           </div>
         )}
         {state.kind === "error" && (
-          <div role="alert" style={{ padding: "10px 13px", borderRadius: 8, border: "1px solid var(--crit)", background: "var(--crit-bg)", fontSize: 13 }}>
-            <div style={{ marginBottom: 8 }}>{t("errors.installFailed", { message: state.message })}</div>
+          <div role="alert" style={s.statusErr}>
+            <div style={s.mb8}>{t("errors.installFailed", { message: state.message })}</div>
             <Button kind="secondary" size="sm" icon="RefreshCw" onClick={onRetry}>
               {t("retry")}
             </Button>

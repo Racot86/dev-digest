@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { Badge, Icon, Skeleton } from "@devdigest/ui";
 import type { CiFile } from "@devdigest/shared";
 import { formatBytes, isRunnerBundle, isWorkflowFile } from "./helpers";
+import { s } from "./styles";
 
 const paneBase: React.CSSProperties = {
   margin: 0,
@@ -67,29 +68,30 @@ export function PreviewStep({
   const t = useTranslations("ci.wizard");
   const file = files.find((f) => f.path === selected) ?? null;
   const editable = file ? isWorkflowFile(file) : false;
-  const notes = [t("tokenScopeNotice"), t("secretNote"), ...notices];
+  const serverHasScopeNotice = notices.some((n) => /workflow write permission/i.test(n));
+  const notes = [...(serverHasScopeNotice ? [] : [t("tokenScopeNotice")]), t("secretNote"), ...notices];
 
   return (
     <div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 12 }}>
+      <div style={s.notes}>
         {notes.map((n, i) => (
-          <div key={i} role="note" style={{ display: "flex", gap: 9, padding: "9px 12px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--bg-surface)", fontSize: 12.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
-            <Icon.Info size={15} style={{ color: "var(--text-muted)", flexShrink: 0, marginTop: 1 }} />
+          <div key={i} role="note" style={s.note}>
+            <Icon.Info size={15} style={s.infoIcon} />
             <span>{n}</span>
           </div>
         ))}
       </div>
-      {failed && <div role="alert" style={{ color: "var(--crit)", fontSize: 12.5, marginBottom: 8 }}>{t("previewLoadError")}</div>}
-      <div aria-busy={loading} style={{ display: "grid", gridTemplateColumns: "260px 1fr", height: 340, border: "1px solid var(--border)", borderRadius: 9, overflow: "hidden" }}>
-        <div style={{ borderRight: "1px solid var(--border)", padding: 10, background: "var(--bg-surface)", overflow: "auto" }}>
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--text-muted)", letterSpacing: "0.05em", padding: "2px 8px 8px" }}>{t("filesToCreate")}</div>
+      {failed && <div role="alert" style={s.previewError}>{t("previewLoadError")}</div>}
+      <div aria-busy={loading} style={s.previewGrid}>
+        <div style={s.fileList}>
+          <div style={s.fileListTitle}>{t("filesToCreate")}</div>
           {loading && files.length === 0 ? <Skeleton height={80} /> : files.map((f) => (
             <FileTreeRow key={f.path} file={f} active={f.path === selected} onSelect={() => onSelect(f.path)} />
           ))}
         </div>
-        <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8 }}>
-            <span className="mono" style={{ fontSize: 12, flex: 1, overflowWrap: "anywhere" }}>{loading ? t("generating") : (file?.path ?? "")}</span>
+        <div style={s.paneCol}>
+          <div style={s.paneHead}>
+            <span className="mono" style={s.paneTitle}>{loading ? t("generating") : (file?.path ?? "")}</span>
             {file && (editable ? <Badge color="var(--text-muted)" icon="Edit">{t("editable")}</Badge> : <Badge color="var(--text-muted)">{t("readOnly")}</Badge>)}
           </div>
           {file && editable ? (
@@ -103,10 +105,10 @@ export function PreviewStep({
             />
           ) : file && isRunnerBundle(file) ? (
             <div style={{ ...paneBase, whiteSpace: "normal" }}>
-              <p className="mono" style={{ margin: 0, overflowWrap: "anywhere" }}>
+              <p className="mono" style={s.wrapAnywhere}>
                 {t("runnerSummary", { size: formatBytes(file.size_bytes), sha: file.sha256 ?? "—" })}
               </p>
-              <p style={{ color: "var(--text-muted)", fontSize: 12 }}>{t("runnerNoContent")}</p>
+              <p style={s.mutedSmall}>{t("runnerNoContent")}</p>
             </div>
           ) : (
             <pre className="mono" aria-label={file?.path} style={paneBase}>{file?.contents ?? ""}</pre>

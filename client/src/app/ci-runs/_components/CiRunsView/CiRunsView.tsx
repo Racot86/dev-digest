@@ -43,7 +43,7 @@ export function CiRunsView() {
         onSuccess: (res) => {
           if (!res) return;
           setResult(res);
-          if (announce) toast.success(t("refreshResult", { ingested: res.ingested, rejected: res.rejected }));
+          if (announce) toast.success(t("refreshResult", { ingested: res.ingested, rejected: res.rejected.length }));
         },
       }),
     [refresh, toast, t],
@@ -116,13 +116,18 @@ export function CiRunsView() {
         </div>
       </div>
       <CiRunsFilters agentId={agentId} repo={repo} status={status ?? ""} agents={agentOptions} repos={repoOptions} onChange={setFilter} />
-      {result && result.errors.length > 0 && (
+      {result && (result.errors.length > 0 || result.rejected.length > 0) && (
         <div role="alert" style={s.warning}>
           <strong>{t("syncWarningTitle")}</strong>
           <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
             {result.errors.map((e) => (
               <li key={`${e.installation_id}-${e.repo}`}>
                 <span className="mono">{e.repo}</span>: {e.message}
+              </li>
+            ))}
+            {result.rejected.map((r) => (
+              <li key={`${r.installation_id}-${r.run_id}`}>
+                <span className="mono">{r.repo}</span> #{r.run_id}: {r.reason}
               </li>
             ))}
           </ul>

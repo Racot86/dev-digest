@@ -101,7 +101,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
   });
 
   await app.register(helmet);
-  await app.register(cors, { origin: config.allowedOrigins, credentials: true });
+  await app.register(cors, { origin: config.allowedOrigins, credentials: true, exposedHeaders: ['Content-Disposition'] });
   await app.register(FastifySSEPlugin);
 
   // Global rate limit. Disabled under test so integration suites can hammer
