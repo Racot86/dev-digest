@@ -20,6 +20,8 @@ import {
 import type { FindingRecord, FindingActionKind } from "@devdigest/shared";
 import { SEV_COLOR, SEV_COLOR_FALLBACK } from "./constants";
 import { lineLabel } from "./helpers";
+import { EvalCaseModal } from "@/components/eval/EvalCaseModal";
+import { EvalActionButton } from "./EvalActionButton";
 import { githubBlobUrl } from "../../../../../../../lib/github-urls";
 import { s } from "./styles";
 
@@ -32,6 +34,7 @@ export function FindingCard({
   pending,
   repoFullName,
   headSha,
+  evalAction,
 }: {
   f: FindingRecord;
   focused?: boolean;
@@ -42,9 +45,13 @@ export function FindingCard({
   pending?: boolean;
   repoFullName?: string | null;
   headSha?: string | null;
+  /** Absent/null → no "Turn into eval case" button (agent gone / not wired). */
+  evalAction?: { agentId: string; existingCaseId: string | null } | null;
 }) {
   const t = useTranslations("prReview");
   const [expanded, setExpanded] = React.useState(defaultExpanded ?? false);
+  const [evalOpen, setEvalOpen] = React.useState(false);
+  const [foundCaseId, setFoundCaseId] = React.useState<string | null>(null);
   const sevColor = SEV_COLOR[f.severity] ?? SEV_COLOR_FALLBACK;
   const fileHref =
     repoFullName && headSha
@@ -53,6 +60,8 @@ export function FindingCard({
   const accepted = !!f.accepted_at;
   const dismissed = !!f.dismissed_at;
   const muted = accepted || dismissed;
+  const decided = accepted || dismissed;
+  const existingCaseId = evalAction?.existingCaseId ?? foundCaseId;
 
   return (
     <div data-finding-id={f.id} style={s.card(!!focused, sevColor, muted)}>
@@ -114,8 +123,27 @@ export function FindingCard({
             >
               {t("finding.dismiss")}
             </Button>
+            {evalAction && (
+              <EvalActionButton
+                findingId={f.id}
+                agentId={evalAction.agentId}
+                existingCaseId={existingCaseId}
+                decided={decided}
+                onOpen={() => setEvalOpen(true)}
+              />
+            )}
           </div>
         </div>
+      )}
+      {evalOpen && evalAction && (
+        <EvalCaseModal
+          mode="fromFinding"
+          finding={f}
+          agentId={evalAction.agentId}
+          onClose={() => setEvalOpen(false)}
+          onExistingCase={setFoundCaseId}
+          onSaved={(c) => setFoundCaseId(c.id)}
+        />
       )}
     </div>
   );

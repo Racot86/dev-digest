@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-summary-llm
+expected_outcome: |
+  A hermetic vitest file that passes a fake LLMProvider, asserts on the parsed structure (counts, model, headline length) rather than exact model wording, freezes the clock for generatedAt, and states the expected behaviour above every assertion.
+context:
+  scaffold_script: place-files.sh

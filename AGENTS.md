@@ -26,6 +26,9 @@ curated and may already answer the question — and only then read code.
 - Whole stack: `./scripts/dev.sh` (Postgres in Docker + API + web). Flags: `--no-seed`, `--no-client`, `--db-only`.
 - Per package, run inside its folder: `pnpm test`, `pnpm typecheck` (`reviewer-core` and `e2e` use npm lockfiles).
 - Server DB: `pnpm db:generate` → `pnpm db:migrate` → `pnpm db:seed`. Migrations are NOT applied on boot.
+- Harness evals (in `evals/`, need `OPENROUTER_API_KEY`): `pnpm eval:quality` (static skill/agent lint, no model),
+  `pnpm eval:skills`, `pnpm eval:agents`, `pnpm eval:workflow`; one suite: `pnpm exec vitest run agents/<name>`.
+- Product eval pipeline (no model): `cd server && pnpm verify:l06` (+ `verify:l06:it` with Docker).
 
 ## Conventions (not obvious from code)
 - NOT a monorepo workspace: every package has its own `package.json` + lockfile. Code is
@@ -44,6 +47,10 @@ curated and may already answer the question — and only then read code.
 - `.env` files and anything holding keys.
 
 ## Use when
+- Changed a skill (`.claude/skills/<x>`), an agent (`.claude/agents/<x>.md`) or a `CLAUDE.md`/`AGENTS.md` →
+  run `cd evals && pnpm eval:quality`, then the matching suite (`vitest run skills/<x>` / `agents/<x>`,
+  or `pnpm eval:workflow` for CLAUDE.md / pipeline changes) before pushing. CI runs the same via `ci-detect`.
+- Changed the product eval pipeline (`server/src/modules/eval`, eval contracts) → `cd server && pnpm verify:l06`.
 - Stack, architecture, how to run → `README.md` · test strategy / CI → `TESTING.md`
 - Working inside a package → its guide: `server/AGENTS.md`, `client/AGENTS.md`,
   `reviewer-core/AGENTS.md`, `e2e/AGENTS.md` (each `CLAUDE.md` is a symlink to its `AGENTS.md` — edit `AGENTS.md`)

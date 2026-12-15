@@ -9,11 +9,24 @@ import { Tabs } from "@devdigest/ui";
 import type { Agent } from "@devdigest/shared";
 import { ConfigTab } from "./_components/ConfigTab";
 import { SkillsTab } from "./_components/SkillsTab";
+import { EvalsTab } from "./_components/EvalsTab";
 import { ContextTab } from "./_components/ContextTab/ContextTab";
 import { TABS } from "./constants";
 import { s } from "./styles";
 
-export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; onTab: (t: string) => void }) {
+export function AgentEditor({
+  agent,
+  tab,
+  onTab,
+  caseId,
+  onCaseChange,
+}: {
+  agent: Agent;
+  tab: string;
+  onTab: (t: string) => void;
+  caseId?: string | null;
+  onCaseChange?: (id: string | null) => void;
+}) {
   const t = useTranslations("agents");
   const tabs = TABS.map((tb) => ({ key: tb.key, label: t(tb.labelKey), icon: tb.icon }));
   return (
@@ -24,6 +37,7 @@ export function AgentEditor({ agent, tab, onTab }: { agent: Agent; tab: string; 
       <div style={s.body}>
         {tab === "config" && <ConfigTab agent={agent} />}
         {tab === "skills" && <SkillsTab agentId={agent.id} />}
+        {tab === "evals" && <EvalsTab agentId={agent.id} agentName={agent.name} caseId={caseId} onCaseChange={onCaseChange} />}
         {tab === "context" && (
           <ContextTab
             agentId={agent.id}

@@ -1,0 +1,1 @@
+export { PromptVersionLabel } from "./PromptVersionLabel";

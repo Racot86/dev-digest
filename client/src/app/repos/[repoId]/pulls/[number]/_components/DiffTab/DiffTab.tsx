@@ -15,7 +15,7 @@ import {
 } from "@/lib/hooks/reviews";
 import { notify } from "@/lib/toast";
 import type { PrFile } from "@devdigest/shared";
-import { FindingCard } from "../FindingCard";
+import { FindingCardEval } from "../FindingCard";
 import { SmartDiffGroup } from "../SmartDiffGroup";
 import { OrderToggle, type DiffOrder } from "./OrderToggle";
 import { groupFiles, hasReview, latestReviewFindings } from "./helpers";
@@ -64,6 +64,10 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
 
   const findings = React.useMemo(() => latestReviewFindings(reviews ?? []), [reviews]);
   // While reviews are still loading, do not claim "review not run yet".
+  const agentByReview = React.useMemo(
+    () => new Map((reviews ?? []).map((r) => [r.id, r.agent_id] as const)),
+    [reviews],
+  );
   const reviewed = reviews === undefined || hasReview(reviews);
   const groups = groupFiles(files, smartDiff);
   // Scroll only once the layout (grouped vs flat) has settled.
@@ -93,8 +97,9 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
     findings,
     showFindings: showComments,
     renderFinding: (f) => (
-      <FindingCard
+      <FindingCardEval
         key={f.id}
+        agentId={agentByReview.get(f.review_id)}
         f={f}
         compact
         defaultExpanded
