@@ -15,6 +15,7 @@ import { MAX_AGENTS } from "../../constants";
 import { agentColor, formatEstimate, formatSeconds } from "../../helpers";
 import { s } from "../../styles";
 import { AgentPickCard } from "./AgentPickCard";
+import { EstimateLine } from "./EstimateLine";
 
 export interface ConfigureRunProps {
   repoId: string;
@@ -54,17 +55,16 @@ export function ConfigureRun({ repoId, initialPrId, initialAgentIds }: Configure
 
   const submit = () => {
     if (!pr?.id || selected.length === 0) return;
-    start.mutate(
-      { repoId, prId: pr.id, agentIds: selected },
-      {
-        onSuccess: (res) =>
-          router.push(
-            res.multi_agent_run_id
-              ? `/repos/${repoId}/multi-agent?run=${res.multi_agent_run_id}`
-              : `/repos/${repoId}/pulls/${pr.number}`,
-          ),
-      },
-    );
+    start
+      .mutateAsync({ repoId, prId: pr.id, agentIds: selected })
+      .then((res) =>
+        router.replace(
+          res.multi_agent_run_id
+            ? `/repos/${repoId}/multi-agent?run=${res.multi_agent_run_id}`
+            : `/repos/${repoId}/pulls/${pr.number}`,
+        ),
+      )
+      .catch(() => undefined); // surfaced via start.isError
   };
 
   const prItems = (pulls ?? [])
@@ -75,7 +75,7 @@ export function ConfigureRun({ repoId, initialPrId, initialAgentIds }: Configure
       onClick: () => setPrId(p.id ?? null),
     }));
 
-  if (!agentsLoading && all.every((a) => !a.enabled) && picked == null) {
+  if (!agentsLoading && all.length === 0) {
     return (
       <EmptyState
         icon="Cpu"
@@ -176,20 +176,7 @@ export function ConfigureRun({ repoId, initialPrId, initialAgentIds }: Configure
           {start.isPending ? t("page.configure.starting") : label}
         </Button>
         {pr && selected.length > 0 && (
-          <span className="mono" style={s.estimate}>
-            {est.durationMs == null
-              ? t("page.configure.estimateNone")
-              : est.missing === 0
-                ? t("page.configure.estimate", {
-                    duration: formatSeconds(est.durationMs),
-                    cost: formatCost(est.costUsd),
-                  })
-                : t("page.configure.estimatePartial", {
-                    duration: formatSeconds(est.durationMs),
-                    cost: formatCost(est.costUsd),
-                    missing: est.missing,
-                  })}
-          </span>
+          <EstimateLine est={est} />
         )}
       </div>
       {start.isError && (

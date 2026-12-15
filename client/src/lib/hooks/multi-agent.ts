@@ -3,6 +3,7 @@
    ["multi-agent-estimates"]. */
 "use client";
 
+import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../api";
 import type {
@@ -27,7 +28,8 @@ export function useMultiAgentRuns(repoId: string | null | undefined) {
 
 /** One group run with its columns; polls until no column is `running`. */
 export function useMultiAgentRun(id: string | null | undefined) {
-  return useQuery({
+  const qc = useQueryClient();
+  const query = useQuery({
     queryKey: ["multi-agent-run", id],
     queryFn: () => api.get<MultiAgentRun>(`/multi-agent-runs/${id}`),
     enabled: !!id,
@@ -35,6 +37,19 @@ export function useMultiAgentRun(id: string | null | undefined) {
       q.state.data?.columns.some((c) => c.status === "running") ? POLL_MS : false,
     retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 2,
   });
+
+  // When a run leaves `running`, refresh the history-derived caches.
+  const running = query.data?.columns.some((c) => c.status === "running") ?? false;
+  const wasRunning = React.useRef(false);
+  React.useEffect(() => {
+    if (wasRunning.current && !running) {
+      qc.invalidateQueries({ queryKey: ["multi-agent-estimates"] });
+      qc.invalidateQueries({ queryKey: ["multi-agent-runs"] });
+    }
+    wasRunning.current = running;
+  }, [running, qc]);
+
+  return query;
 }
 
 /** Per-agent average duration/cost over the last <=10 done runs. */
@@ -42,6 +57,7 @@ export function useAgentRunEstimates() {
   return useQuery({
     queryKey: ["multi-agent-estimates"],
     queryFn: () => api.get<AgentRunEstimate[]>("/multi-agent/estimates"),
+    refetchOnMount: "always",
   });
 }
 

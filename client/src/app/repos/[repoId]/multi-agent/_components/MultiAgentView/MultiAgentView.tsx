@@ -4,7 +4,7 @@
 "use client";
 
 import React from "react";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@devdigest/ui";
 import { AppShell } from "@/components/app-shell";
@@ -19,12 +19,18 @@ export function MultiAgentView() {
   const t = useTranslations("runs");
   const { repoId } = useParams<{ repoId: string }>();
   const search = useSearchParams();
+  const router = useRouter();
   const { activeRepo } = useActiveRepo();
   const repoNotFound = useRepoNotFound(repoId);
 
   const runParam = search.get("run");
   const configure = search.get("view") === "configure";
   const { data: recent, isLoading } = useMultiAgentRuns(runParam || configure ? null : repoId);
+
+  const latestId = !runParam && !configure ? (recent?.[0]?.id ?? null) : null;
+  React.useEffect(() => {
+    if (latestId) router.replace(`/repos/${repoId}/multi-agent?run=${latestId}`);
+  }, [latestId, repoId, router]);
 
   const crumb = [{ label: activeRepo?.full_name ?? repoId, mono: true }, { label: t("page.crumb") }];
 

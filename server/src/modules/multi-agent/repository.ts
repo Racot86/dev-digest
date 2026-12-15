@@ -1,7 +1,25 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
 import * as t from '../../db/schema.js';
-import type { FindingRow } from './helpers.js';
+
+/** A persisted finding row (shape of `findings`; kept here so helpers stay schema-free). */
+export interface FindingRow {
+  id: string;
+  reviewId: string;
+  file: string;
+  startLine: number;
+  endLine: number;
+  severity: string;
+  category: string;
+  title: string;
+  rationale: string;
+  suggestion: string | null;
+  confidence: number;
+  kind: string;
+  trifectaComponents: string[] | null;
+  acceptedAt: Date | null;
+  dismissedAt: Date | null;
+}
 
 export const LIST_LIMIT = 10;
 export const ESTIMATE_SAMPLES = 10;

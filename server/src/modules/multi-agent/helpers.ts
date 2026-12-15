@@ -1,7 +1,5 @@
 import type { Finding, FindingRecord, MultiAgentRunStatus } from '@devdigest/shared';
-import type * as t from '../../db/schema.js';
-
-export type FindingRow = typeof t.findings.$inferSelect;
+import type { FindingRow } from './repository.js';
 
 /** Higher number = more severe. Unknown values rank below SUGGESTION. */
 export function severityRank(severity: string): number {
