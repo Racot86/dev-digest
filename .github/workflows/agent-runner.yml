@@ -43,9 +43,13 @@ jobs:
         with:
           node-version: 22
 
-      # reviewer-core is aliased as source; its own dependencies must resolve.
+      # reviewer-core and server/src/vendor/shared are aliased as source; their own
+      # dependencies (zod, openai, …) resolve from their folders' node_modules.
       - run: npm ci
         working-directory: reviewer-core
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: server
 
       - run: pnpm install --frozen-lockfile
         working-directory: agent-runner
