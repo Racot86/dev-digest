@@ -201,7 +201,7 @@ export type CiRun = z.infer<typeof CiRun>;
 
 /** Query of `GET /ci-runs`. */
 export const CiRunsQuery = z.object({
-  agent_id: z.string().optional(),
+  agent_id: z.string().uuid().optional(),
   repo: z.string().optional(),
   status: CiRunStatus.optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -209,7 +209,7 @@ export const CiRunsQuery = z.object({
 export type CiRunsQuery = z.infer<typeof CiRunsQuery>;
 
 /** Body of `POST /ci-runs/refresh`. */
-export const CiRefreshInput = z.object({ agent_id: z.string().optional() }).strict();
+export const CiRefreshInput = z.object({ agent_id: z.string().uuid().optional() }).strict();
 export type CiRefreshInput = z.infer<typeof CiRefreshInput>;
 
 export const CiRefreshRunNote = z.object({

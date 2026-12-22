@@ -66,13 +66,19 @@ export class RunsRepository {
       .where(where);
   }
 
-  /** Keys `"<runId>:<attempt>"` already stored for this repo among the given run ids. */
-  async knownRunKeys(repo: string, githubRunIds: number[]): Promise<Set<string>> {
+  /** Keys `"<runId>:<attempt>"` this workspace already stored for this repo among the given run ids. */
+  async knownRunKeys(workspaceId: string, repo: string, githubRunIds: number[]): Promise<Set<string>> {
     if (githubRunIds.length === 0) return new Set();
     const rows = await this.db
       .select({ id: t.ciRuns.githubRunId, attempt: t.ciRuns.runAttempt })
       .from(t.ciRuns)
-      .where(and(eq(t.ciRuns.repo, repo), inArray(t.ciRuns.githubRunId, githubRunIds)));
+      .where(
+        and(
+          eq(t.ciRuns.workspaceId, workspaceId),
+          eq(t.ciRuns.repo, repo),
+          inArray(t.ciRuns.githubRunId, githubRunIds),
+        ),
+      );
     return new Set(rows.map((r) => `${r.id}:${r.attempt}`));
   }
 
@@ -103,7 +109,9 @@ export class RunsRepository {
           suggestion: p.suggestion,
           gateTriggered: p.gateTriggered,
         })
-        .onConflictDoNothing({ target: [t.ciRuns.repo, t.ciRuns.githubRunId, t.ciRuns.runAttempt] })
+        .onConflictDoNothing({
+          target: [t.ciRuns.workspaceId, t.ciRuns.repo, t.ciRuns.githubRunId, t.ciRuns.runAttempt],
+        })
         .returning({ id: t.ciRuns.id });
       if (!ci) return false;
       const [run] = await tx

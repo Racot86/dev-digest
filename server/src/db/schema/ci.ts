@@ -65,7 +65,8 @@ export const ciRuns = pgTable(
     gateTriggered: boolean('gate_triggered'),
   },
   (t) => [
-    uniqueIndex('ci_runs_repo_run_attempt_uq').on(t.repo, t.githubRunId, t.runAttempt),
+    // Per workspace: one tenant ingesting a run must not hide it from another.
+    uniqueIndex('ci_runs_ws_repo_run_attempt_uq').on(t.workspaceId, t.repo, t.githubRunId, t.runAttempt),
     index('ci_runs_ws_ran_idx').on(t.workspaceId, t.ranAt),
   ],
 );

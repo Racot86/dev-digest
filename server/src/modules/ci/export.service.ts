@@ -278,6 +278,9 @@ export class ExportService {
     agentId: string,
     input: CiExportInput,
   ): Promise<{ bytes: Uint8Array; filename: string }> {
+    // Same one-agent-per-repo rule as the PR path. No GitHub access check here: the zip needs no
+    // token, and ingest can only read runs the user's own token can see.
+    await this.checkOtherAgent(workspaceId, agentId, input.repo);
     const built = await this.buildFileSet(workspaceId, agentId, input);
     const entries: Record<string, Uint8Array> = {};
     for (const f of built.files) entries[f.path] = strToU8(f.contents);

@@ -46,7 +46,7 @@ export class IngestService {
         for (const inst of installations) {
           try {
             const runs = await gh.listWorkflowRuns(toRef(inst.repo), WORKFLOW_FILE, RUNS_PER_INSTALLATION);
-            const known = await this.repo.knownRunKeys(inst.repo, runs.map((r) => r.id));
+            const known = await this.repo.knownRunKeys(workspaceId, inst.repo, runs.map((r) => r.id));
             for (const run of runs) {
               if (known.has(`${run.id}:${run.run_attempt}`)) continue;
               const entry = { installation_id: inst.id, repo: inst.repo, run_id: run.id };
