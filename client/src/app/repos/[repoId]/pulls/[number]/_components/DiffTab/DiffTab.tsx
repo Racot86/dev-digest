@@ -104,7 +104,11 @@ export function DiffTab({ prId, filesCount, files, canComment, repoFullName, hea
         compact
         defaultExpanded
         pending={action.isPending && action.variables?.findingId === f.id}
-        onAction={(a) => action.mutate({ findingId: f.id, action: a, prId: prId ?? undefined })}
+        onAction={(a) => {
+          const vars = { findingId: f.id, action: a, prId: prId ?? undefined };
+          if (a === "learn") return action.mutateAsync(vars);
+          action.mutate(vars);
+        }}
         repoFullName={repoFullName}
         headSha={headSha}
       />

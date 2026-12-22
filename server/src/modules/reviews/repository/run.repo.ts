@@ -65,6 +65,7 @@ export async function listRunsForPull(
     ran_at: run.ranAt ? run.ranAt.toISOString() : null,
     score: run.score,
     blockers: run.blockers,
+    multi_agent_run_id: run.multiAgentRunId,
   }));
 }
 
@@ -137,6 +138,48 @@ export async function createAgentRun(
     })
     .returning({ id: t.agentRuns.id });
   return row!.id;
+}
+
+/**
+ * Create one multi_agent_runs group + its N agent_runs ('running') in a SINGLE
+ * transaction. Inside a transaction now() is identical for every row, so
+ * `ran_at` is set explicitly (base + index ms) to preserve request order.
+ * Returns the group id and the run ids in request order.
+ */
+export async function createMultiAgentRunWithRuns(
+  db: Db,
+  values: {
+    workspaceId: string;
+    prId: string;
+    targets: { agentId: string; provider: string | null; model: string | null }[];
+  },
+): Promise<{ multiAgentRunId: string; runIds: string[] }> {
+  return db.transaction(async (tx) => {
+    const base = Date.now();
+    const [group] = await tx
+      .insert(t.multiAgentRuns)
+      .values({ workspaceId: values.workspaceId, prId: values.prId, ranAt: new Date(base) })
+      .returning({ id: t.multiAgentRuns.id });
+    const runIds: string[] = [];
+    for (const [i, target] of values.targets.entries()) {
+      const [row] = await tx
+        .insert(t.agentRuns)
+        .values({
+          workspaceId: values.workspaceId,
+          agentId: target.agentId,
+          prId: values.prId,
+          provider: target.provider,
+          model: target.model,
+          status: 'running',
+          source: 'local',
+          multiAgentRunId: group!.id,
+          ranAt: new Date(base + i),
+        })
+        .returning({ id: t.agentRuns.id });
+      runIds.push(row!.id);
+    }
+    return { multiAgentRunId: group!.id, runIds };
+  });
 }
 
 export async function completeAgentRun(

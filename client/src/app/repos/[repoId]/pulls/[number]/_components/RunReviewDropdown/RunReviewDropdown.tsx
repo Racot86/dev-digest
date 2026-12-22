@@ -4,7 +4,7 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button, Dropdown, type DropdownItemDef } from "@devdigest/ui";
 import { useAgents } from "../../../../../../../lib/hooks/agents";
@@ -33,6 +33,8 @@ export function RunReviewDropdown({
 }) {
   const t = useTranslations("prReview");
   const router = useRouter();
+  const params = useParams<{ repoId: string }>();
+  const repoId = params?.repoId;
   const { data: agents } = useAgents();
   const run = useRunReview();
   const all = agents ?? [];
@@ -74,6 +76,11 @@ export function RunReviewDropdown({
       icon: "Play",
       ...(hasEnabled ? {} : { muted: true }),
       onClick: () => kick({ all: true }),
+    },
+    {
+      label: t("runReview.multiAgent"),
+      icon: "Users",
+      onClick: () => router.push(`/repos/${repoId}/multi-agent?view=configure&pr=${prId}`),
     },
     { divider: true },
     ...agentItems,

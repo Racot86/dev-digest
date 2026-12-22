@@ -21,6 +21,8 @@ export type ReviewRow = typeof t.reviews.$inferSelect;
 import * as reviewRepo from './repository/review.repo.js';
 import * as runRepo from './repository/run.repo.js';
 import * as pullRepo from './repository/pull.repo.js';
+import * as memoryRepo from './repository/memory.repo.js';
+export type { MemoryRow } from './repository/memory.repo.js';
 
 export class ReviewRepository {
   constructor(private db: Db) {}
@@ -146,6 +148,25 @@ export class ReviewRepository {
     model: string | null;
   }): Promise<string> {
     return runRepo.createAgentRun(this.db, values);
+  }
+
+  /** Create a multi_agent_runs group + its agent_runs atomically (request order kept). */
+  createMultiAgentRunWithRuns(values: {
+    workspaceId: string;
+    prId: string;
+    targets: { agentId: string; provider: string | null; model: string | null }[];
+  }): Promise<{ multiAgentRunId: string; runIds: string[] }> {
+    return runRepo.createMultiAgentRunWithRuns(this.db, values);
+  }
+
+  // ---- learn → memory -----------------------------------------------------
+
+  findLearningForFinding(workspaceId: string, findingId: string) {
+    return memoryRepo.findLearningForFinding(this.db, workspaceId, findingId);
+  }
+
+  insertLearning(values: Parameters<typeof memoryRepo.insertLearning>[1]) {
+    return memoryRepo.insertLearning(this.db, values);
   }
 
   completeAgentRun(

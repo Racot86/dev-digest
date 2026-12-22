@@ -271,6 +271,8 @@ export type IndexStatus = z.infer<typeof IndexStatus>;
 export const RunRequest = z.object({
   agentId: z.string().optional(),
   all: z.boolean().optional(),
+  /** Multi-agent review: explicit agent set (1..6). Duplicate / mutual-exclusion checks live in the service. */
+  agentIds: z.array(z.string().uuid()).min(1).max(6).optional(),
 });
 export type RunRequest = z.infer<typeof RunRequest>;
 

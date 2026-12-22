@@ -10,3 +10,9 @@
  * model's context.
  */
 export const REVIEW_STRATEGY = 'single-pass' as const;
+
+/**
+ * Upper bound on agents running concurrently within one executeRuns call.
+ * Equals the request bound (RunRequest.agentIds max 6), so a group never queues.
+ */
+export const MAX_PARALLEL_AGENTS = 6;

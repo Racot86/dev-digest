@@ -69,7 +69,7 @@
     "running": "running",
     "completed": "completed",
     "copyRawOutput": "Copy raw output",
-  "copied": "Copied!",
+    "copied": "Copied!",
     "tracePending": "Trace is written when the run completes — see the Live log tab.",
     "loadingTrace": "Loading trace…",
     "noTrace": "No trace available yet."
@@ -109,27 +109,71 @@
   },
   "page": {
     "title": "Multi-Agent Review",
-    "subtitle": "this PR through every enabled agent in parallel",
-    "selectPr": "Select PR",
-    "prItem": "#{number} · {title}",
+    "crumb": "Multi-Agent Review",
+    "agentsParallel": "{count, plural, one {# agent} other {# agents}} · parallel",
+    "viewLabel": "Result layout",
     "view": {
-      "columns": "columns",
-      "tabs": "tabs"
+      "columns": "Columns",
+      "tabs": "Tabs"
     },
-    "runAll": "Run all agents",
-    "running": "Running…",
-    "meta": "{count} agents · fan-out via p-queue · {duration}s total · {cost}",
+    "meta": "{count, plural, one {# agent} other {# agents}} · parallel · {duration}s total · {cost}",
+    "configureRun": "Configure run",
+    "startNew": "Start new review",
+    "recentRuns": "Recent runs",
+    "recentRun": "#{number} · {title} — {time} · {count, plural, one {# agent} other {# agents}} · {status}",
+    "untitledPr": "(untitled)",
+    "agentTabs": "Agents",
+    "status": {
+      "running": "running",
+      "done": "done",
+      "failed": "failed",
+      "cancelled": "cancelled",
+      "partial": "partial"
+    },
+    "failedReason": "Failed: {reason}",
+    "actionError": "Could not update the finding: {message}",
+    "noScore": "no score",
+    "loading": "Loading multi-agent run…",
+    "loadError": {
+      "title": "Could not load this run",
+      "body": "The multi-agent run could not be loaded."
+    },
+    "notFound": {
+      "title": "Run not found",
+      "body": "This multi-agent run does not exist or is not visible in this workspace.",
+      "cta": "Start new review"
+    },
     "noAgents": {
       "title": "Enable agents to run reviews",
-      "body": "Multi-agent review runs the PR through every enabled agent in parallel. You have no agents enabled yet.",
+      "body": "Multi-agent review runs the PR through the agents you pick, in parallel. You have no agents enabled yet.",
       "cta": "Go to Agents"
     },
-    "noRun": {
-      "title": "No multi-agent run yet",
-      "bodyReady": "Run all enabled agents on this PR to see N columns + conflicts.",
-      "bodySelect": "Select a PR to begin.",
-      "cta": "Run all agents"
-    },
-    "crumb": "Multi-Agent Review"
+    "configure": {
+      "title": "Run a Multi-Agent Review",
+      "subtitle": "Pick a pull request and choose which agents to fan out — they run in parallel and you compare their findings side by side.",
+      "stepPr": "Pull request",
+      "stepAgents": "Agents to run",
+      "selectPr": "Select a pull request…",
+      "prItem": "#{number} · {title}",
+      "noPulls": "No pull requests yet — sync the repository's PRs first.",
+      "selectAll": "Select all",
+      "clearAll": "Clear all",
+      "pickPrFirst": {
+        "title": "Pick a pull request first",
+        "body": "Choose which PR to review above, then select the agents to run on it."
+      },
+      "disabledHint": "disabled",
+      "noHistory": "no history",
+      "maxAgents": "Up to {max} agents per run",
+      "agentMeta": "{description} · {model}",
+      "estimate": "≈ {duration}s · {cost} · parallel fan-out",
+      "estimatePartial": "≈ {duration}s · {cost}+ · {missing, plural, one {# agent} other {# agents}} without history",
+      "estimateNone": "No history yet for the selected agents",
+      "selectAgents": "Select agents",
+      "run1": "Run 1 agent",
+      "runN": "Run multi-agent review ({count})",
+      "starting": "Starting…",
+      "startFailed": "Could not start the review"
+    }
   }
 }
