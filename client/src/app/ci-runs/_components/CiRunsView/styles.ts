@@ -29,11 +29,12 @@ export const s = {
     margin: "6px 28px 40px",
     border: "1px solid var(--border)",
     borderRadius: 10,
-    overflow: "hidden",
+    overflowX: "auto",
     background: "var(--bg-elevated)",
   } satisfies CSSProperties,
   head: {
     display: "grid",
+    minWidth: "fit-content",
     gap: 12,
     padding: "10px 16px",
     background: "var(--bg-surface)",
@@ -44,7 +45,7 @@ export const s = {
     color: "var(--text-muted)",
     textTransform: "uppercase",
   } satisfies CSSProperties,
-  row: { display: "grid", gap: 12, padding: "12px 16px", alignItems: "center", fontSize: 12.5 } satisfies CSSProperties,
+  row: { display: "grid", minWidth: "fit-content", gap: 12, padding: "12px 16px", alignItems: "center", fontSize: 12.5 } satisfies CSSProperties,
   mono: { fontSize: 11, color: "var(--text-secondary)" } satisfies CSSProperties,
   ellipsis: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 } satisfies CSSProperties,
 } as const;
