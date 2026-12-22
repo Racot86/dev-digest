@@ -149,6 +149,38 @@ export interface MergedPrMeta {
   merged_at: string;
 }
 
+/** Repo metadata + the token's write access (null from `getRepoAccess` = not found/visible). */
+export interface RepoAccess {
+  full_name: string;
+  default_branch: string;
+  can_push: boolean;
+  /** Parsed `x-oauth-scopes` header; null when absent (fine-grained tokens). */
+  token_scopes: string[] | null;
+}
+
+/** One GitHub Actions workflow run (the fields ingest needs). */
+export interface WorkflowRunMeta {
+  id: number;
+  run_attempt: number;
+  status: string | null;
+  conclusion: string | null;
+  event: string;
+  head_sha: string;
+  repo_full_name: string;
+  /** Workflow file path without any `@ref` suffix. */
+  path: string;
+  pr_numbers: number[];
+  html_url: string;
+  run_started_at: string | null;
+  updated_at: string | null;
+}
+
+export type RunArtifactResult =
+  | { kind: 'ok'; bytes: Uint8Array }
+  | { kind: 'missing' }
+  | { kind: 'expired' }
+  | { kind: 'too_large'; size: number };
+
 export interface GitHubClient {
   listPullRequests(repo: RepoRef): Promise<PrMeta[]>;
   getPullRequest(repo: RepoRef, n: number): Promise<PrDetail>;
@@ -177,6 +209,17 @@ export interface GitHubClient {
   listPullRequestFiles(repo: RepoRef, n: number): Promise<string[]>;
   /** GET /user — for "posting as @user". */
   currentLogin(): Promise<string>;
+  /** Repo default branch + whether the token can push; null when the repo is not found. */
+  getRepoAccess(repo: RepoRef): Promise<RepoAccess | null>;
+  /** Newest runs of one workflow file (by file name), at most `limit`. */
+  listWorkflowRuns(repo: RepoRef, workflowFile: string, limit: number): Promise<WorkflowRunMeta[]>;
+  /** Download the named artifact (zip bytes) of a run; size/expiry are checked before download. */
+  downloadRunArtifact(
+    repo: RepoRef,
+    runId: number,
+    name: string,
+    maxBytes: number,
+  ): Promise<RunArtifactResult>;
 }
 
 // ---------- Git (simple-git, heavy) ----------

@@ -1,14 +1,32 @@
 {
+  "status": {
+    "passed": "Passed",
+    "noFindings": "No findings",
+    "blocked": "Blocked",
+    "failed": "Failed",
+    "running": "Running"
+  },
   "runs": {
-    "emptyTitle": "No CI runs yet",
-    "emptyBody": "Once you export an agent to CI, every automated review shows up here.",
     "title": "CI Runs",
+    "crumbSkillsLab": "Skills Lab",
     "subtitle": "Agent reviews executed inside CI · not local runs",
-    "autoRefresh": "auto-refresh on",
     "refresh": "Refresh",
     "refreshing": "Refreshing…",
+    "lastSynced": "Last synced {time}",
+    "notSynced": "Not synced yet",
+    "refreshResult": "{ingested} new, {rejected} rejected",
+    "refreshBusy": "A refresh is already running.",
+    "emptyTitle": "No CI runs yet",
+    "emptyBody": "Once you export an agent to CI, every automated review shows up here.",
+    "emptyCta": "Set up CI for an agent",
+    "noMatch": "No CI runs match these filters.",
+    "loadError": "Couldn’t load CI runs",
+    "retry": "Retry",
+    "syncWarningTitle": "Some repositories could not be synced",
     "filters": {
-      "last7Days": "Last 7 days",
+      "agent": "Filter by agent",
+      "repo": "Filter by repository",
+      "status": "Filter by status",
       "allAgents": "All agents",
       "allRepos": "All repos",
       "allStatuses": "All statuses"
@@ -16,27 +34,56 @@
     "table": {
       "timestamp": "Timestamp",
       "pullRequest": "Pull request",
+      "agent": "Agent",
       "source": "Source",
+      "duration": "Dur.",
       "findings": "Findings",
       "cost": "Cost",
-      "status": "Status"
+      "status": "Status",
+      "job": "Job"
     },
-    "view": "View",
-    "status": {
-      "succeeded": "Succeeded",
-      "noFindings": "No findings",
-      "failed": "Failed",
-      "running": "Running"
-    }
+    "source": "GitHub Actions",
+    "job": "Job",
+    "deletedAgent": "deleted agent"
   },
-  "exportWizard": {
+  "tab": {
+    "emptyTitle": "Not in CI yet",
+    "emptyBody": "Deploy this agent to run automatically on every pull request in a repo's CI pipeline.",
+    "addToCi": "Add to CI",
+    "heading": "CI deployment",
+    "activeIn": "Active in {count, plural, one {# repo} other {# repos}}",
+    "addRepository": "Add repository",
+    "updateConfig": "Update CI config",
+    "outdated": "Outdated",
+    "outdatedHint": "Update CI config to apply",
+    "githubActions": "GitHub Actions",
+    "workflowVersion": "workflow v{version}",
+    "agentVersion": "agent v{version}",
+    "zip": "zip",
+    "pr": "PR",
+    "noRunsYet": "No runs yet",
+    "failOnTitle": "Fail CI on",
+    "failOnHint": "Exit non-zero when a finding at or above this severity lands. Pair with a required status check to block merges.",
+    "failOnLabel": "Fail CI on",
+    "failOn": {
+      "never": "Never",
+      "critical": "Critical",
+      "warning": "Warning +",
+      "any": "Any"
+    },
+    "recentRuns": "Recent CI runs",
+    "noRecentRuns": "No CI runs for this agent yet.",
+    "viewAllRuns": "View all runs",
+    "loadError": "Couldn’t load CI installations",
+    "syncWarning": "Could not sync {repo}: {message}"
+  },
+  "wizard": {
     "title": "Export to CI",
     "subtitle": "Run {agentName} automatically on pull requests",
-    "thisAgent": "this agent",
     "back": "Back",
     "continue": "Continue",
-    "install": "Install",
-    "installing": "Installing…",
+    "close": "Close",
+    "checking": "Checking…",
     "steps": {
       "target": "Target",
       "preview": "Preview",
@@ -53,54 +100,62 @@
       "jenkinsDesc": "Pipeline stage",
       "cliDesc": "devdigest review --pr"
     },
+    "targetsLabel": "CI target",
     "recommended": "recommended",
-    "repoLabel": "Target repository",
+    "comingSoon": "coming soon",
+    "repoLabel": "Repository",
     "repoHint": "owner/name — the repo to add the workflow to",
     "repoPlaceholder": "acme/payments-api",
+    "repoInvalid": "Use the owner/name form, for example acme/payments-api.",
+    "errors": {
+      "repoNotWritable": "Your GitHub token can't write to {repo}",
+      "tokenMissing": "No GitHub token is configured.",
+      "tokenMissingLink": "Add one in Settings › API Keys",
+      "otherAgent": "{repo} already runs another agent in CI — one DevDigest agent per repository",
+      "generic": "Something went wrong. Try again.",
+      "installFailed": "GitHub rejected the change: {message}"
+    },
     "filesToCreate": "FILES TO CREATE",
+    "filesLabel": "Files to create",
     "generating": "Generating…",
+    "previewLoadError": "Couldn’t generate the preview.",
     "editable": "editable",
+    "readOnly": "read-only",
+    "workflowEditorLabel": "Workflow file contents",
+    "runnerSummary": "Runner bundle — {size} · SHA-256 {sha}",
+    "runnerNoContent": "The runner bundle is shipped as-is and is not shown here.",
+    "bytes": "{count} bytes",
+    "tokenScopeNotice": "Opening the PR needs a GitHub token with permission to write workflow files (the workflow scope for a classic token, Workflows read & write for a fine-grained token).",
+    "secretNote": "Add the OPENROUTER_API_KEY secret to the repository's Actions secrets before the workflow runs.",
     "triggerLabel": "Trigger",
+    "triggerLocked": "always on",
+    "triggerOptional": "optional",
+    "triggers": {
+      "opened": "pull_request:opened",
+      "synchronize": "pull_request:synchronize",
+      "reopened": "pull_request:reopened"
+    },
     "postResultsLabel": "Post results as",
     "postAs": {
       "githubReview": "GitHub review",
       "prComment": "PR comment",
       "none": "None (exit code only)"
     },
-    "blockMergeTitle": "Block merge on findings",
-    "blockMergeDesc": "Requires a GitHub App — not available with PAT in local mode",
+    "failOnCurrent": "Fail CI on: {value}",
+    "failOnHint": "To block merges, set Fail CI on (CI tab) so the run exits non-zero, then add a required status check in the repo's GitHub branch protection. The OPENROUTER_API_KEY repository secret is required.",
+    "editsReplaced": "Manual edits to the workflow were replaced because you changed the configuration.",
     "installCardTitle": "Open a PR with these files",
     "installCardBody": "DevDigest opens a PR in {repo} titled “Add DevDigest CI review” with the {count} generated files.",
-    "ownerRepo": "owner/repo",
-    "secretNote": "Add {key} to the repo's Actions secrets before the workflow runs."
-  },
-  "ciTab": {
-    "heading": "Continuous Integration",
-    "subtitle": "Run this agent automatically on pull requests in a target repo.",
-    "exportToCi": "Export to CI",
-    "publish": "Publish to CI",
-    "update": "Update CI",
-    "noRepo": "Connect a repository first",
-    "empty": "Not deployed to CI yet. Use “Publish to CI” to open a PR that adds the workflow + agent config.",
-    "installed": "installed {date}"
-  },
-  "publishDialog": {
-    "title": "Publish to CI",
-    "subtitle": "Run {agentName} on every pull request in {repo}",
-    "intro": "Opens a pull request in {repo} adding a GitHub Actions workflow + this agent's config under .devdigest/. On every PR the agent reviews the diff.",
-    "filesLabel": "FILES",
-    "generating": "Generating…",
-    "secretNote": "Add {key} to the repo's Actions secrets before the workflow runs. GITHUB_TOKEN is provided automatically.",
-    "cancel": "Cancel",
-    "publish": "Publish",
-    "publishing": "Publishing…",
-    "republish": "Re-publish (update)",
-    "doneTitle": "Published",
-    "doneBody": "Opened/updated a pull request in {repo} with the workflow + agent config.",
-    "openPr": "View pull request",
-    "close": "Close"
-  },
-  "page": {
-    "crumb": "CI Runs"
+    "zipTitle": "Download as zip",
+    "zipHint": "add them manually",
+    "chooseMethod": "Choose how to install",
+    "installMethod": "Install method",
+    "install": "Install",
+    "installing": "Installing…",
+    "retry": "Retry",
+    "prOpened": "Pull request opened",
+    "viewPr": "View the pull request",
+    "zipDownloaded": "Zip downloaded.",
+    "done": "Done"
   }
 }

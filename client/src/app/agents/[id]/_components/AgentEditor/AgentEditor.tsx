@@ -11,6 +11,7 @@ import { ConfigTab } from "./_components/ConfigTab";
 import { SkillsTab } from "./_components/SkillsTab";
 import { EvalsTab } from "./_components/EvalsTab";
 import { ContextTab } from "./_components/ContextTab/ContextTab";
+import { CiTab } from "./_components/CiTab";
 import { TABS } from "./constants";
 import { s } from "./styles";
 
@@ -38,6 +39,7 @@ export function AgentEditor({
         {tab === "config" && <ConfigTab agent={agent} />}
         {tab === "skills" && <SkillsTab agentId={agent.id} />}
         {tab === "evals" && <EvalsTab agentId={agent.id} agentName={agent.name} caseId={caseId} onCaseChange={onCaseChange} />}
+        {tab === "ci" && <CiTab agent={agent} />}
         {tab === "context" && (
           <ContextTab
             agentId={agent.id}
