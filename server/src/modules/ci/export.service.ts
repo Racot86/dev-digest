@@ -355,7 +355,8 @@ export class ExportService {
       '2. Optional: to block merges, add the "DevDigest review" check as a required status check in branch protection, and set the agent\'s "Fail CI on" in DevDigest.',
       '3. Make sure Actions workflow permissions allow the workflow (Settings > Actions > General).',
       '',
-      'The workflow runs only on same-repo pull requests and executes the manifest, skills and runner from the base branch.',
+      'The workflow runs only on same-repo pull requests and takes the manifest, skills and runner from the base branch; the PR head is only the diff source.',
+      'Note: on `pull_request` a same-repo PR runs its own copy of this workflow file, so protect `.github/workflows/` and `.devdigest/` with CODEOWNERS or required reviews.',
     ].join('\n');
   }
 }
