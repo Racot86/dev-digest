@@ -51,13 +51,24 @@ export function RunResults({ repoId, id }: { repoId: string; id: string }) {
   }
 
   const traceColumn: AgentColumn | undefined = run.columns.find((c) => c.run_id === traceRunId);
-  const onAction = (findingId: string, action: FindingActionKind, reply?: string) =>
-    act.mutateAsync({ findingId, action, reply, prId: run.pr_id }).then(() => refetch());
+  // The caller (FindingCard) awaits this for Learn, so a failure must reject; the
+  // extra catch only keeps Accept/Dismiss (which ignore the promise) from leaving an
+  // unhandled rejection. The error itself is shown via act.isError below.
+  const onAction = (findingId: string, action: FindingActionKind, reply?: string) => {
+    const p = act.mutateAsync({ findingId, action, reply, prId: run.pr_id });
+    p.catch(() => {});
+    return p;
+  };
 
   return (
     <>
       <ResultsHeader repoId={repoId} run={run} view={view} onView={setView} />
       <MetaRow run={run} />
+      {act.isError && (
+        <div role="alert" style={{ margin: "8px 0", padding: "8px 12px", borderRadius: 8, fontSize: 12.5, color: "var(--crit)", background: "var(--crit-bg)", border: "1px solid var(--crit)" }}>
+          {t("page.actionError", { message: act.error instanceof ApiError ? act.error.message : String(act.error) })}
+        </div>
+      )}
       {view === "columns" ? (
         <ColumnsView columns={run.columns} onViewTrace={(c) => setTraceRunId(c.run_id)} />
       ) : (

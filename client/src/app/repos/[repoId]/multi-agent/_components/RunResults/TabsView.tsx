@@ -74,7 +74,7 @@ export function TabsView({ columns, onViewTrace, onAction, pending }: TabsViewPr
               f={f}
               agentId={column.agent_id}
               pending={pending}
-              onAction={(a, reply) => void onAction(f.id, a, reply)}
+              onAction={(a, reply) => onAction(f.id, a, reply)}
             />
           ))}
         </div>

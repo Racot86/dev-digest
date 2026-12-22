@@ -131,6 +131,7 @@
       "partial": "partial"
     },
     "failedReason": "Failed: {reason}",
+    "actionError": "Could not update the finding: {message}",
     "noScore": "no score",
     "loading": "Loading multi-agent run…",
     "loadError": {
