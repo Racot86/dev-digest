@@ -191,9 +191,12 @@ Appended to `docs/retros/ledger.md` (row: <date> · <label> · agents · tokens 
 A single Markdown table; one row per retro so runs can be compared over time:
 
 ```
-| date | label | agents | in→out tok | cache hit | wall | parallelism | cost | top recommendation |
-|------|-------|--------|-----------|-----------|------|-------------|------|--------------------|
+| date | label | agents | tool calls | in→out tok | cache hit | wall | parallelism | cost | top recommendation |
+|------|-------|--------|------------|-----------|-----------|------|-------------|------|--------------------|
 ```
+
+For a parallel fan-out, add under the table the sum of the per-branch wall times (the sequential estimate)
+next to the measured parallel time, and say that the cost is the same either way.
 
 ## When you cannot proceed
 
