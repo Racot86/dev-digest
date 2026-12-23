@@ -9,10 +9,11 @@ import { Button, Dropdown, ErrorState, Skeleton, Icon, Badge } from "@devdigest/
 import { AppShell } from "../../../components/app-shell";
 import { AgentCard } from "../_components/AgentCard";
 import { AgentEditor } from "./_components/AgentEditor";
+import { parsePeriod, statsHref } from "../../../lib/period";
 import { useAgents, useAgent, useUpdateAgent } from "../../../lib/hooks/agents";
 import { ApiError } from "../../../lib/api";
 
-const VALID_TABS = ["config", "skills", "context", "evals", "ci"];
+const VALID_TABS = ["config", "skills", "context", "evals", "stats", "ci"];
 
 export default function AgentEditorPage() {
   const params = useParams<{ id: string }>();
@@ -93,7 +94,11 @@ export default function AgentEditorPage() {
                 key={a.id}
                 ag={a}
                 active={a.id === id}
-                onClick={() => router.push(`/agents/${a.id}?tab=${tab}`)}
+                onClick={() =>
+                  router.push(
+                    tab === "stats" ? statsHref(a.id, parsePeriod(search)) : `/agents/${a.id}?tab=${tab}`,
+                  )
+                }
                 onToggle={(enabled) => update.mutate({ id: a.id, patch: { enabled } })}
               />
             ))}
