@@ -381,3 +381,19 @@ diff -r server/src/vendor/shared client/src/vendor/shared          # vendored co
 - [NEEDS CLARIFICATION: live status transport — default HTTP polling of the group read every ≤ 3 s; SSE only inside the trace drawer.]
 - [NEEDS CLARIFICATION: measurement doc path — default `docs/l07/multi-agent-measurements.md`.]
 - [NEEDS CLARIFICATION: Multi-Agent page URL — default repo-scoped `/repos/<repoId>/multi-agent` with the displayed run id in the query string.]
+
+## Merge order and shared files
+
+_Added 2026-12-23, after the merge, on mentor review: this belongs in the spec before the fan-out starts._
+
+Order: `agent-runner` (PR #16) first, then **Multi-Agent Review** (PR #17), then **Export to CI** (PR #18),
+which rebases onto #17. This feature goes first of the two, so it takes migration `0016`.
+
+Files both features change, and the rule for each:
+
+| File | Expected conflict | Rule for the second branch |
+|---|---|---|
+| `client/src/vendor/ui/nav.ts` | two new sidebar items | keep both entries |
+| `server/src/modules/index.ts` | two new module registrations | keep both lines |
+| `server/src/db/migrations/meta/_journal.json` | both features generate the next migration number | drop the second branch's migration and run `pnpm db:generate` again after rebasing; never edit by hand |
+

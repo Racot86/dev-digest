@@ -41,6 +41,10 @@
   "runReview": {
     "runAll": "Run all enabled agents",
     "multiAgent": "Multi-agent review…",
+    "pickAgents": "Agents for this review",
+    "runMulti": "Run multi-agent review ({count})",
+    "moreOptions": "Estimates and more options",
+    "multiFailed": "Could not start the review. Try again.",
     "configureAgents": "Configure agents…",
     "running": "Running…",
     "runReview": "Run Review",

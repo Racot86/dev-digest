@@ -10,6 +10,8 @@ import { Button, Dropdown, type DropdownItemDef } from "@devdigest/ui";
 import { useAgents } from "../../../../../../../lib/hooks/agents";
 import { useRunReview } from "../../../../../../../lib/hooks/reviews";
 import { DROPDOWN_WIDTH } from "./constants";
+import { MultiAgentPicker } from "./MultiAgentPicker";
+import { s } from "./styles";
 
 export function RunReviewDropdown({
   prId,
@@ -37,6 +39,8 @@ export function RunReviewDropdown({
   const repoId = params?.repoId;
   const { data: agents } = useAgents();
   const run = useRunReview();
+  const [picking, setPicking] = React.useState(false);
+  const closePicker = React.useCallback(() => setPicking(false), []);
   const all = agents ?? [];
   const hasEnabled = all.some((a) => a.enabled);
 
@@ -80,7 +84,7 @@ export function RunReviewDropdown({
     {
       label: t("runReview.multiAgent"),
       icon: "Users",
-      onClick: () => router.push(`/repos/${repoId}/multi-agent?view=configure&pr=${prId}`),
+      onClick: () => setPicking(true),
     },
     { divider: true },
     ...agentItems,
@@ -89,20 +93,23 @@ export function RunReviewDropdown({
   ];
 
   return (
-    <Dropdown
-      width={DROPDOWN_WIDTH}
-      align="right"
-      items={items}
-      trigger={
-        <span
-          title={warnMerged ? t("runReview.mergedTooltip") : undefined}
-          style={warnMerged ? { opacity: 0.6 } : undefined}
-        >
-          <Button kind={kind} size={size} iconRight="ChevronDown" icon="Sparkles" loading={run.isPending}>
-            {run.isPending ? t("runReview.running") : t("runReview.runReview")}
-          </Button>
-        </span>
-      }
-    />
+    <div style={s.anchor}>
+      <Dropdown
+        width={DROPDOWN_WIDTH}
+        align="right"
+        items={items}
+        trigger={
+          <span
+            title={warnMerged ? t("runReview.mergedTooltip") : undefined}
+            style={warnMerged ? { opacity: 0.6 } : undefined}
+          >
+            <Button kind={kind} size={size} iconRight="ChevronDown" icon="Sparkles" loading={run.isPending}>
+              {run.isPending ? t("runReview.running") : t("runReview.runReview")}
+            </Button>
+          </span>
+        }
+      />
+      {picking && repoId && <MultiAgentPicker repoId={repoId} prId={prId} onClose={closePicker} />}
+    </div>
   );
 }
