@@ -44,6 +44,8 @@ skill (`.claude/skills/engineering-insights/SKILL.md`).
 
 ## Tool & Library Notes
 
+- **2026-12-23** — The vendored `Donut` prints values with `toFixed(2)`, so sub-cent costs read `$0.00`. For money use `BarRow` with `suffix={formatCost(x)}`. Evidence: `client/src/vendor/ui/charts/Donut.tsx:50`, `client/src/components/performance/CostBars.tsx:19`.
+
 - **2026-11-28** — In RTL tests the vendored `Toggle` is reachable as `getByRole("switch")` (it has no accessible name), and component tests render inside `NextIntlClientProvider` fed with the real `messages/en/*.json`, so assertions use the shipped strings. Evidence: `client/src/vendor/ui/primitives/Toggle.tsx:15`, `client/src/app/repos/[repoId]/pulls/[number]/_components/FindingsPanel/FindingsPanel.test.tsx:40`.
 
 - **2026-11-28** — The vendored `Textarea` forwards no extra props and `FormField`'s `<label>` has no `htmlFor`, so a textarea inside a `FormField` has no accessible name: RTL cannot `getByLabelText` it (tests fall back to `getByDisplayValue`). `TextInput` does forward `aria-label`. Evidence: `client/src/vendor/ui/kit/Textarea.tsx:4`, `client/src/vendor/ui/kit/FormField.tsx:19`.

@@ -16,7 +16,8 @@ export async function waitForPrRuns(
   prId: string,
   opts: { expected?: number; timeoutMs?: number } = {},
 ): Promise<Array<typeof t.agentRuns.$inferSelect>> {
-  const { expected, timeoutMs = 10_000 } = opts;
+  // Generous: several Postgres containers run in parallel in a full suite.
+  const { expected, timeoutMs = 30_000 } = opts;
   const start = Date.now();
   for (;;) {
     const runs = await db.select().from(t.agentRuns).where(eq(t.agentRuns.prId, prId));

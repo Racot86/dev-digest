@@ -1,32 +1,67 @@
 {
   "title": "Agent Performance",
-  "subtitle": "Accept-rate is the headline quality signal · cost shown as a breakdown",
+  "crumbSkillsLab": "Skills Lab",
+  "subtitle": "Runs, estimated cost and accept rate per agent",
+  "loading": "Loading agent performance",
   "loadError": "Could not load agent performance.",
+  "estimateNote": "Costs are estimates from stored per-run usage, not reconciled billing.",
+  "period": {
+    "label": "Period",
+    "1d": "1 day",
+    "30d": "30 days",
+    "custom": "Custom",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "utcDays": "UTC days, both included",
+    "invalidRange": "The end date is before the start date."
+  },
   "summary": {
     "totalRuns": "Total runs",
-    "avgAcceptRate": "Avg accept-rate",
     "totalCost": "Total cost",
-    "mostActive": "Most active"
+    "avgAcceptRate": "Avg accept rate",
+    "mostActive": "Most-active agent"
   },
   "costByAgent": "Cost by agent",
   "costByModel": "Cost by model",
-  "noCost": "No cost recorded yet.",
-  "sort": {
-    "acceptRate": "accept-rate",
-    "runs": "runs",
-    "cost": "cost"
-  },
+  "deletedAgents": "Deleted agents",
+  "unknownModel": "Unknown model",
+  "runCount": "{count, plural, one {# run} other {# runs}}",
+  "unpriced": "{count} of {runs} runs unpriced",
+  "unpricedShort": "{count} unpriced",
+  "inProgress": "{count, plural, one {# run is} other {# runs are}} still in progress and not counted.",
+  "decidedOf": "{accepted} of {decided} decided",
+  "smallSample": "Small sample",
+  "smallSampleHint": "Accept rate is accepted / (accepted + dismissed); under {min} decided findings is a small sample.",
+  "totalOf": "total {cost}",
   "table": {
+    "label": "Agents",
     "agent": "Agent",
-    "accept": "Accept",
+    "model": "Model",
     "runs": "Runs",
+    "totalCost": "Total cost",
+    "avgCost": "Avg cost",
+    "avgDuration": "Avg duration",
+    "acceptRate": "Accept rate",
+    "lastRun": "Last run",
+    "view": "View",
+    "viewAgent": "View stats of {name}",
+    "noRuns": "No runs in this period"
+  },
+  "stats": {
+    "loadError": "Could not load this agent's stats.",
+    "emptyTitle": "No runs in this period",
+    "emptyBody": "This agent did not finish a run in the selected period. Pick another period.",
+    "lastRun": "Last run {time}",
     "findings": "Findings",
-    "cost": "Cost",
-    "trend": "Trend"
+    "decisions": "{accepted} accepted · {dismissed} dismissed · {pending} pending",
+    "severity": "{critical} critical · {warning} warning · {suggestion} suggestion",
+    "perRun": "Avg findings per run",
+    "trend": "Findings per run, recent runs",
+    "byModel": "By model"
   },
   "empty": {
-    "title": "No agent runs yet",
-    "body": "Run a review (manually) to populate per-agent performance."
-  },
-  "perAgent": "Per-agent"
+    "title": "No agent runs in this period",
+    "body": "Pick another period, or run a review on a pull request."
+  }
 }
